@@ -124,7 +124,7 @@ export function executeCommand(type, param) {
         });
       } catch (error) {
         console.warn('[streack-app.cmd/slot] 无法滚动目标元素', param, '至视口：', error);
-        msg('无法查找目标锚点：' + error.message, '好', true);
+        msg('无法找到目标位置', '好', true);
       }
       break;
 
