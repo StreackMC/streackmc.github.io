@@ -30,9 +30,10 @@ export function registerCommand(type, handler) {
  * 自定义类型通过 registerCommand 注册（参见 popups.js）
  * @param {string} type 命令类型
  * @param {string} param 命令参数
+ * @param {Event|undefined} [event] 触发命令的事件对象
  * @returns {boolean} 是否成功执行
  */
-export function executeCommand(type, param) {
+export function executeCommand(type, param, event) {
   if (!(type)) return false;
   param = param ? param : "";
 
@@ -71,9 +72,9 @@ export function executeCommand(type, param) {
       // 并且只匹配最后一个 | ，支持语法糖，存在即为 true
       const lastSplash = param.lastIndexOf('|');
       if (lastSplash >= 0 && lastSplash < param.length) {
-        openURL(param.slice(0, lastSplash), true);
+        openURL(param.slice(0, lastSplash), true, event);
       } else {
-        openURL(param, false);
+        openURL(param, false, event);
       }
       break;
 
@@ -161,6 +162,6 @@ export function bindCommandOn(element) {
     if (_boundTargets.has(ele)) return;      // 幂等：同一元素只绑一次
     _boundTargets.add(ele);
     const p = new String(ele.dataset.cmd).split(':');
-    ele.addEventListener('click', (event) => { executeCommand(p[0], p.slice(1).join(':')); });
+    ele.addEventListener('click', (event) => { executeCommand(p[0], p.slice(1).join(':'), event); });
   });
 }
