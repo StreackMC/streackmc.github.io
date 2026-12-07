@@ -138,22 +138,22 @@ s-page[dark] .bg-filter {
 }
 
 .main::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
   z-index: 90;
 }
 
 .main::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: transparent;
 }
 
 .main::-webkit-scrollbar-thumb {
-  background: #6b7280aa;
+  background: #50555e;
   border-radius: 4px;
-  border: 2px solid #f1f1f1
+  transition: background 200ms;
 }
 
 .main::-webkit-scrollbar-thumb:hover {
-  background: #4b5563aa;
+  background: #9a9fa8;
 }
 
 /* --- Slot 布局 --- */
