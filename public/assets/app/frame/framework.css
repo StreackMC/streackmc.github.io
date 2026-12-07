@@ -104,6 +104,7 @@ s-page {
 
 /* --- 背景滤镜层 --- */
 s-page .bg-filter {
+  z-index: -1;
   background-color: rgba(222, 222, 222, 0.1);
   width: var(--w);
   height: var(--h);
@@ -122,6 +123,7 @@ s-page[dark] .bg-filter {
   height: var(--h);
   position: absolute;
   pointer-events: none;
+  z-index: -1;
 }
 
 /* --- 主内容区域 --- */
@@ -131,19 +133,27 @@ s-page[dark] .bg-filter {
   background: transparent;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6b7280aa transparent;
 }
 
 .main::-webkit-scrollbar {
-  width: 4px;
+  width: 8px;
+  z-index: 90;
+}
+
+.main::-webkit-scrollbar-track {
+  background: #f1f1f1;
 }
 
 .main::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 2px;
+  background: #6b7280aa;
+  border-radius: 4px;
+  border: 2px solid #f1f1f1
 }
 
-s-page[dark] .main::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
+.main::-webkit-scrollbar-thumb:hover {
+  background: #4b5563aa;
 }
 
 /* --- Slot 布局 --- */
@@ -176,6 +186,12 @@ s-page[dark] .main::-webkit-scrollbar-thumb {
 
 #floating svg {
   width: 1.5em;
+}
+
+streack {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* ============================================================
