@@ -1,32 +1,46 @@
 ---
 import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
 ---
-<FrameworkLayout title="「尘埃拾遗」 — 栈流Streack" description="介绍了栈流Streack主生存服「尘埃拾遗」活动的专题页面" theme="light"
+<FrameworkLayout title="随「尘埃拾遗」一同深入「维他米尔」的美景 —— 栈流 Streack 官方网站" description="介绍了栈流Streack主生存服「尘埃拾遗」活动的专题页面——未许之地浮现一陨，千变万化中收获珍宝" theme="light"
   features="videoBg">
 
   <template slot="toolbar-nav" loc="「尘埃拾遗」" data-toolbar-nav>
     <div data-cmd="url:/minecraft/main/|" clickable>主生存服</div>
-    <div data-cmd="url:/doc/event/2026/12-sfe/|" clickable>活动简介</div>
+    <div data-cmd="url:/doc/event/2026/12-sfe/|" clickable>活动详情</div>
   </template>
 
   <!-- 正文内容 -->
   <div style="display: contents">
-    <div class="content fullheight" slot="0" data-cmd="slot:1" clickable>
+    <div class="content fullheight" slot="0">
       <div class="slotBg-V">
-        <video poster="https://s41.ax1x.com/2026/07/03/pm0mSYD.png" class="slotBg-V" muted playsinline preload="auto"
-          loop>
+        <video poster="https://s41.ax1x.com/2026/07/03/pm0mSYD.png" data-replay="hero" class="slotBg-V" muted playsinline preload="auto">
           <source src="/assets/video/cover.webm" type="video/webm">
           <source src="/assets/video/cover.mp4" type="video/mp4">
         </video>
       </div>
       <div class="MiSans" style="--b: 4rem;--l: 3rem; color:#ffffffe0; --fw: 565; transform: translateX(-2em);">
-        <p style="--fs:32px;--fl:72px; margin: 0;">&nbsp;&nbsp;&nbsp;全新位面</p>
-        <h1 style="--fs:40px;--fl:114px; margin: 0;">「维他米尔」</h1>
-      </div>
-      <div light style="--b: 1rem; --l: 1rem; --a: start; opacity: .25;">
-        <p class="text" style="--fs:12px;--fl:16px;">
-          摄于服务器内<sup data-note="sakura"></sup><sup data-note="media"></sup>
+        <h1 style="--fs:42px;--fl:96px; margin: 0;">「维他米尔」</h1>
+        <p style="--fs:24px;--fl:52px; margin: 0;">
+          &nbsp;&nbsp;&nbsp;12 月 22 日
+          <span mobile-only><br>&nbsp;&nbsp;</span>
+          随「尘埃拾遗」一同深入美景。
         </p>
+      </div>
+      <div class="glass" style="--r: min(15%, 2rem); --b: -16px; padding: .5rem 1rem 22px 1rem; gap: .5rem; flex-direction: row;">
+        <s-button data-cmd="url:/minecraft/main/s2/|">加入服务器</s-button>
+        <s-button data-cmd="url:/doc/event/2026/12-sfe/|" type="outlined">查看详情</s-button>
+        <s-tooltip style="width: 40px; height: 40px; margin: auto;">
+          <s-icon-button slot="trigger" class="video-replay-btn" data-replay="hero" clickable>
+            <s-icon>
+              <svg data-v-49a22239="" viewBox="0 -960 960 960">
+                <path data-v-49a22239=""
+                  d="M339.5-108.5q-65.5-28.5-114-77t-77-114Q120-365 120-440h80q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-6l62 62-56 58-160-160 160-160 56 58-62 62h6q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-440q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z">
+                </path>
+              </svg>
+            </s-icon>
+          </s-icon-button>
+          重新播放
+        </s-tooltip>
       </div>
     </div>
   </div>
@@ -41,6 +55,38 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
 
     requestInitFunc(() => {
       // 需要「框架就绪」后才执行的页面逻辑
+
+            // register replay logic
+      (function () {
+        const btns = document.querySelectorAll('.video-replay-btn');
+        btns.forEach((btn) => {
+          const bind = btn.dataset.replay;
+          if (!bind) {
+            console.error('[streack/page.replay_btn.bind] failed to find target video of ', btn, ', because no available data-replay provided.');
+            return;
+          }
+          const videos = document.querySelectorAll(`video[data-replay="${bind}"]`);
+          if (videos.length != 1) {
+            console.error('[streack/page.replay_btn.bind] failed to bind target video of ', btn, ', because no available and unique HTMLVideoElement finded.');
+            return;
+          }
+          const video = videos[0];
+
+          function onVideoStop(event) {
+            btn.disabled = false;
+          }
+          function onBtnClick(event) {
+            btn.disabled = true;
+            video.currentTime = 0;
+            video.play();
+          }
+
+          video.addEventListener('ended', onVideoStop);
+          video.addEventListener('pause', onVideoStop);
+          btn.addEventListener('click', onBtnClick);
+          btn.disabled = true;
+        });
+      })();
     });
 
   </script>

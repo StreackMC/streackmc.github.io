@@ -1,6 +1,6 @@
 ---
 title: "「尘埃拾遗」"
-description: "未许之地上浮现一陨，千变万化中收获珍宝。"
+description: "未许之地浮现一陨，千变万化中收获珍宝。"
 nav-preset: document
 ---
 <small>创建：2026-12-01 | 最后更新：2026-12-01</small><br>
