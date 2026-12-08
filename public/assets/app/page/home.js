@@ -56,14 +56,14 @@ window.addEventListener("popstate", () => {
 });
 
 // 兼容 Hash 路由 → 转发到新 API
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', (e) => {
   const hash = location.hash.slice(1);
   if (!hash) return;
   const [t, p] = hash.split(':', 2);
   if (t === 'state') {
     migrateState(p);
   } else {
-    executeCommand(t, p);
+    executeCommand(t, p, e);
   }
 });
 

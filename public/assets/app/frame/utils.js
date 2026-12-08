@@ -39,14 +39,15 @@ export function getQueryString(name) {
  * @apiNote 兼容嵌套
  * @param {string} uri - 目标 URI
  * @param {boolean} stayInSameWindow - 是否在当前窗口打开（默认 false，新窗口）
+ * @param {MouseEvent} [e] 可选，若存在将透传事件以模拟原生行为
  */
-export function openURL(uri, stayInSameWindow = false) {
+export function openURL(uri, stayInSameWindow = false, e) {
   try {
     if (window.parent !== window.top) {
       // 页面在嵌套
       if (typeof window.top?.streack?.openURL === 'function') {
         // 找到父页面的 openURL 方法了
-        window.top.streack.openURL(uri, stayInSameWindow);
+        window.top.streack.openURL(uri, stayInSameWindow, e);
         return;
       } else {
         // 找不到
@@ -61,7 +62,27 @@ export function openURL(uri, stayInSameWindow = false) {
   const a = document.createElement("a");
   a.target = stayInSameWindow ? "_self" : "_blank";
   a.href = uri;
-  a.click();// 编程式触发导航
+
+  if (e && e instanceof MouseEvent) {
+    a.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        // 拷贝修饰键等状态
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        button: e.button,
+        buttons: e.buttons,
+        detail: e.detail,
+      })
+    );
+  } else {
+    // 无事件需要透传，直接触发点击即可
+    a.click();
+  }
   return a;
 }
 

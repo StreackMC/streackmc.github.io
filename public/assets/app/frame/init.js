@@ -134,7 +134,7 @@ export async function initFramework() {
       link2Footer.textContent = index;
       link2Footer.style.cssText = 'font-size: .6em; display: initial;';
       link2Footer.addEventListener('click', (e) => e.preventDefault());
-      eleOfColumn.addEventListener('click', () => executeCommand('note', index));
+      eleOfColumn.addEventListener('click', (e) => executeCommand('note', index, e));
       eleOfColumn.appendChild(link2Footer);
 
       // 脚注 → 正文返回链接（↩ 点击返回正文对应位置）
