@@ -25,6 +25,8 @@
     width 300ms ease-in-out,
     grid-template-rows 600ms cubic-bezier(0.4, 0, 0.2, 1),
     padding-bottom 600ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* 将上方边框禁用 */
+  border-top: none;
 }
 
 /* 展开：第二行由内容撑开，不再依赖固定高度计算 */
