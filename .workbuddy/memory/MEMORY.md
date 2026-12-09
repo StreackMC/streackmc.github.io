@@ -33,7 +33,9 @@
   - 进度极小时填充宽度会短于圆角直径 → `.loop-cards-dot-fill` 用 `min-width: calc(var(--dot-min) * var(--loop-dot-size))` 保底一颗圆点；`--dot-min` 只对当前点置 1，否则未激活点里会多出白杠。
 - Selector：多实例；`renderLayer(…, autoScroll)` 控制滚动（初始化不滚，重新选择/面包屑回退也要显式 true）；URL 同步仅在设了 id 时启用，`data-selector-history="false"` 用 replaceState。
 - 可见性判定统一走 `frame/visibility.js`（`parseThreshold` / `thresholdList` / `isEntryVisible` / `isRectVisible`）：loop-cards 与 fadein 共用，主判据是「目标面积占比进视窗」，目标比视口大时退回「盖住视口多少」。
-- fadein：`.fadein` 元素级滚动入场；属性 `data-from`/`data-angle`(0-359，0=从上方来、顺时针)/`data-distance`(长度)/`data-duration`(纯数字按秒)/`data-delay`/`data-easing`/`data-threshold`/`data-once`/`data-stagger`(纯数字按毫秒)，**就近祖先继承**。CSS 只对 `data-fadestatus` 生效 → JS 不跑时内容正常可见（不能改成 `.fadein{opacity:0}`）。达阈值播、**完全离屏**才复位（复位无过渡）；首屏内元素初始化即最终态。用独立 `translate` 属性而非 transform，避免覆盖元素自带 transform。跳过 `.loop-cards` 内部元素（克隆件会复制状态）。
+- fadein：`.fadein` 元素级滚动入场；属性 `data-from`/`data-angle`(0-359，0=从上方来、顺时针)/`data-distance`(长度)/`data-duration`(纯数字按秒)/`data-delay`/`data-easing`/`data-threshold`/`data-once`/`data-stagger`(纯数字按毫秒)，**就近祖先继承**。CSS 只对 `data-fadestatus` 生效 → JS 不跑时内容正常可见（不能改成 `.fadein{opacity:0}`）。达阈值播、**完全离屏**才复位。用独立 `translate` 属性而非 transform，避免覆盖元素自带 transform。跳过 `.loop-cards` 内部元素（克隆件会复制状态）。
+  - 动画用 `@keyframes fadein-in` + `animation: … backwards`，**不要改回 transition**：重播靠「摘掉 animation-name 再挂回来」确定性重启，transition 依赖前后计算值不同，值相等时就不动；`backwards` 让延迟期间保持起始态（stagger 才准）；out 态不写 animation 即瞬时落位，不必再靠 `transition: none` 禁过渡；不写 `forwards` → 播完不留动画值、不长期占合成层。
+  - 状态三分：**无属性 = 最终态**（首屏元素与「关掉动画」的降级路径都停在这里）/ `out` = 起始位隐藏 / `in` = 播放。所以 JS 里必须有 `shown` WeakSet：观察器对每个目标都会立刻投递一次初始回调，只按属性判断会把首屏元素误当成「还没播」而写上 `in`，@keyframes 会当场重播一遍（transition 时代这步碰巧无害）。
 
 ## Markdown 管线
 - `src/content/**.md` → catch-all `[...slug].astro` + DocLayout；`src/plugins/rehype-doc.mjs` 提供锚点、链接糖、代码复制、callout、复选框、注释合并。

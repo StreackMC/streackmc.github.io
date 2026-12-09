@@ -48,12 +48,13 @@
  * 行为要点：
  *   · **JS 不跑 = 内容正常可见**。样式只在元素被写上 data-fadestatus 之后才生效，
  *     所以「没声明 features」「模块加载失败」「脚本被拦」都不会把正文永久藏起来
- *   · 首屏内的元素在初始化时直接置为最终态（不播动画、也不闪一下），
- *     视窗外的元素先藏起来，滚进来才播 —— 初始化那一刻还没有任何观察回调，
+ *   · 首屏内的元素在初始化时**不写任何状态属性**（= 最终态：可见、无动画，不播也不闪），
+ *     视窗外的元素先写 out 藏起来，滚进来才播 —— 初始化那一刻还没有任何观察回调，
  *     必须当场定初态，否则只能先隐藏再显示，必然闪
  *   · 「播」与「复位」用两套条件：达到 data-threshold 就播；**完全离开视窗**才复位。
  *     若拿阈值当复位条件，元素还剩 20% 露在外面时会啪地消失，很难看
- *   · 复位不带过渡（CSS 里 out 态 transition: none），所以重播一定从初始位起步
+ *   · 复位是瞬时的（CSS 里切到 out 就把动画整个摘掉），所以重播一定从初始位起步；
+ *     动画本身用 @keyframes，见 fadein.css 顶部「为什么不用 transition」
  *   · 离屏元素即便保持 out 态也不占绘制开销（opacity:0 + translate3d 单独合成层）
  *   · window.streack.flag.noAnimation 为真、或系统开了「减少动态效果」时，
  *     元素一律直接显示，不观察也不播
@@ -275,8 +276,15 @@ function initAll() {
 
   /** @type {Map<Element, object>} 元素 → 配置，回调里要用 */
   const configs = new Map();
-  /** @type {WeakSet<Element>} 已经真正播过的（data-once 判定） */
-  const played = new WeakSet();
+  /**
+   * @type {WeakSet<Element>} 当前处于「已显示」状态的元素
+   *
+   * 光看 data-fadestatus 分不清「首屏本来就可视」和「藏在外面等着播」——
+   * 前者压根不写属性。可这个区分必须留住：观察器对每个目标都会立刻投递一次
+   * 初始回调，若把首屏元素当成「还没播」而写上 in，@keyframes 会当场重播一遍
+   * （transition 时代这一步碰巧无害 —— 前后计算值相同，什么都不会发生）。
+   */
+  const shown = new WeakSet();
   /** @type {Map<number, IntersectionObserver>} 阈值 → 观察器（阈值不同，阈值表就不同） */
   const observers = new Map();
 
@@ -284,28 +292,29 @@ function initAll() {
     for (const entry of entries) {
       const el = entry.target;
       const cfg = configs.get(el);
-      if (!cfg) continue;
+      if (!cfg) continue;             // 已退出计算（data-once 播完后 configs 就清了）
 
       if (isEntryVisible(entry, cfg.threshold)) {
+        if (shown.has(el)) continue;  // 已是显示态：重复写 in 会让动画重播
+        shown.add(el);
         el.dataset.fadestatus = 'in';
         if (cfg.once) {
-          played.add(el);
           configs.delete(el);
-          observer.unobserve(el);   // 只播一次 → 之后彻底退出计算
+          observer.unobserve(el);     // 只播一次 → 之后彻底退出计算
         }
         continue;
       }
 
       // 复位只在**完全离开视窗**时做：只是没到阈值就啪地消失会很难看
       if (entry.isIntersecting) continue;
-      if (cfg.once && played.has(el)) continue;
+      if (!shown.has(el)) continue;   // 本来就是 out，别白写一次属性
+      shown.delete(el);
       el.dataset.fadestatus = 'out';
     }
   };
 
   for (const el of els) {
     const cfg = readConfig(el);
-    configs.set(el, cfg);
 
     // 1. 先把位移 / 时长 / 缓动写进 CSS 变量（与样式表是否就绪无关，写在元素上是即时的）
     const offset = resolveOffset(cfg.angle, cfg.distance);
@@ -319,13 +328,17 @@ function initAll() {
 
     // 2. 再定初态
     if (off || cfg.threshold === null) {
-      // 关掉：直接以最终态显示，不藏也不观察（这就是「不动画」的降级路径）
-      el.dataset.fadestatus = 'in';
-      configs.delete(el);
+      // 关掉：**不写状态属性** = 就停在最终态（可见、无动画），不藏也不观察
       continue;
     }
 
-    el.dataset.fadestatus = isRectVisible(el.getBoundingClientRect(), cfg.threshold) ? 'in' : 'out';
+    configs.set(el, cfg);
+    if (isRectVisible(el.getBoundingClientRect(), cfg.threshold)) {
+      // 首屏内：当场就是最终态，不写属性也不播（登记进 shown，别被后续回调带上台）
+      shown.add(el);
+    } else {
+      el.dataset.fadestatus = 'out';
+    }
 
     // 3. 按阈值分组观察
     let observer = observers.get(cfg.threshold);

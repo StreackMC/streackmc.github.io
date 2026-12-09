@@ -1,20 +1,32 @@
 /* ============================================================
  * fadein —— 滚动入场动画（逻辑见 component/fadein.js）
  *
- * 只有元素被 JS 写上 data-fadestatus 之后这里才有规则命中它。
+ * 只有元素被 JS 写上 data-fadestatus 之后，这里才有规则命中它。
  * 这就是「JS 不跑 = 内容正常可见」的保障：没声明 features、模块加载失败、
  * 脚本被拦，元素都保持完全可见，不会永久隐身。
  *
- * 状态只有两个：
- *   out —— 起始态：透明 + 沿 data-angle 方向偏移（位移量由 JS 写进 --fadein-x/y）
- *   in  —— 最终态：不透明 + 归位
- * out 态**不带过渡**，所以「复位」永远是瞬时的 —— 重播时才能确定从初始位起步；
- * 元素复位时已经整个离开视窗，肉眼也看不到这次瞬变（见 fadein.js 的两套条件说明）。
+ * 状态一共三种（第三种是「属性根本不存在」）：
+ *   无 data-fadestatus   —— 最终态：可见、无位移、不跑动画。首屏元素初始化时
+ *                           就停在这里（不播、也不闪），关掉动画的降级路径亦然
+ *   data-fadestatus=out  —— 起始态：透明 + 沿 data-angle 方向偏移。这条规则里
+ *                           没有任何 animation，所以切过来是**瞬时落位** ——
+ *                           复位瞬时完成，重播才能干净地从初始位起步
+ *   data-fadestatus=in   —— 播放 @keyframes fadein-in。fill-mode 只取 backwards：
+ *                           延迟期间先套用 from，播完不保留、自动落回基础态
+ *
+ * 为什么用 @keyframes 而不是 transition：
+ *   · 重播是**确定**的 —— animation-name 被摘掉（切到 out）再挂回来（切回 in），
+ *     动画一定从 from 重新开始；transition 依赖「前后计算值不同」，两个状态恰好
+ *     算出同一个值时它就不动，得靠 out/in 各自声明不同值来保证触发
+ *   · animation-delay + fill-mode: backwards 是明确的「延迟期间保持起始态」，
+ *     比 transition-delay 的「等一会儿再开始追」更好推理，尤其配上 stagger
+ *   · out 态不必再写 transition: none 去「禁止复位过渡」—— 撤销动画本身就是瞬时的
+ *   · 不写 fill: forwards，所以播完不留持久的动画值，元素不会长期占着合成层
  *
  * ⚠️ 这里用独立的 translate 属性，而不是 transform：
  *   · 它与元素自身的 transform / rotate / scale 是叠加关系，不会把别人写的
  *     transform 覆盖掉（.fadein 常挂在已有位移或旋转的元素上）
- *   · 归位写 translate: none 而不是 translate: 0 0，动画结束后不留合成层
+ *   · 只动 translate，动画结束后值回到 none，不留合成层
  *   代价是要求浏览器支持独立变换属性（Chrome 104+ / Safari 14.1+ / Firefox 72+）；
  *   更老的浏览器会丢掉 translate 声明，退化成「只有淡入、没有位移」。
  * ============================================================ */
@@ -28,20 +40,29 @@
   --fadein-easing: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* 起始态：瞬时（无过渡）落在偏移位 */
+/* 入场：只动 opacity 与 translate，两条通道共用同一个 timing-function。
+   终点写 0 0 而不是 none —— 关键帧里 none 按规范视作恒等值可以插值，
+   但写明确的零值最不容易被各家实现差异坑到；播完值本来也会回到 none */
+@keyframes fadein-in {
+  from {
+    opacity: 0;
+    translate: var(--fadein-x) var(--fadein-y);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* 起始态：瞬时落位 */
 .fadein[data-fadestatus="out"] {
   opacity: 0;
   translate: var(--fadein-x) var(--fadein-y);
-  transition: none;
 }
 
-/* 最终态：从当前值过渡回来 */
+/* 播放：backwards = 延迟期间先套用 from，播完不保留（回到基础态） */
 .fadein[data-fadestatus="in"] {
-  opacity: 1;
-  translate: none;
-  transition:
-    opacity var(--fadein-duration) var(--fadein-easing) var(--fadein-delay),
-    translate var(--fadein-duration) var(--fadein-easing) var(--fadein-delay);
+  animation: fadein-in var(--fadein-duration) var(--fadein-easing) var(--fadein-delay) backwards;
 }
 
 /* 系统要求「减少动态效果」：直接给最终态。
@@ -50,6 +71,6 @@
   .fadein[data-fadestatus] {
     opacity: 1;
     translate: none;
-    transition: none;
+    animation: none;
   }
 }
