@@ -72,6 +72,7 @@
  *     videoBg    — 视频背景（自动播放 class="slotBg-V" 的视频）
  *     loopCards  — 循环滚动卡片（需页面里有 .loop-cards 容器）
  *     counting   — 页脚运营计时器（**默认开启**，所有页面无需声明）
+ *     fadein     - 滚动入场动画（给元素加 class="fadein"，支持方向 / 距离 / 时长 / 错峰）
  *
  *   例：features="videoBg loopCards"；写数组亦可：features={['videoBg', 'loopCards']}
  *
@@ -111,6 +112,42 @@
  *     · 停顿模式下进度条与卡片同步起步（切换开始即重新累计，不等滑入动画结束）
  *     · 例：<div class="loop-cards" data-type="pausing" data-speed="3"
  *              data-controller-type="progress" data-controller-pos="center-bottom">
+ *
+ *   .fadein - 滚动入场动画：元素进入视窗时从指定方向、指定距离处淡入到位
+ *     · 逻辑 component/fadein.js，样式 component/fadein.css，随组件自动注入
+ *     · 需要先在上方 features 声明 fadein；**不声明就完全不下载**，
+ *       元素也照常可见（样式只在 JS 写上 data-fadestatus 后才生效，不存在永久隐身）
+ *     · 属性（全部可选）；写在元素自身或**任意祖先**上都行，就近生效 ——
+ *       把 data-distance / data-stagger 写在外层容器上，里面的 .fadein 会一起继承
+ *         data-from       top | right | bottom(缺省) | left
+ *                         方向糖，等价于角度 0 / 90 / 180 / 270
+ *         data-angle      0 ~ 359，缺省 180
+ *                         元素的**来向**，顺时针递增：
+ *                           0 = 从正上方落下   90 = 从正右方滑入
+ *                           180 = 从正下方升起  270 = 从正左方滑入
+ *                         接受小数 / 负数 / ≥360（自动取模，-90 → 270）；写了就覆盖 data-from
+ *         data-distance   CSS 长度，缺省 2rem
+ *                         起始位移长度；无单位按 px，支持 px rem em % vw vh 等，
+ *                         也接受 calc() / min() / max() / clamp()
+ *         data-duration   缺省 0.6s，纯数字按**秒**（0.6 = 600ms），也可写 600ms
+ *         data-delay      缺省 0，规则同 data-duration，叠加在 stagger 之上
+ *         data-easing     缺省 cubic-bezier(0.22, 0.61, 0.36, 1)（轻快 ease-out）
+ *         data-threshold  0 ~ 1，缺省 0.2：元素面积有 20% 进视窗才播；0 = 露出一点就播。
+ *                         比视口还大的元素退回「盖住视口多少」判定（与 loop-cards 同一套语义）。
+ *                         写 off = 关掉视窗判定，元素直接以最终态显示
+ *         data-once       true | false(缺省)：只播第一次，之后离屏也不复位、同时解除观察
+ *         data-stagger    毫秒，缺省 0，纯数字按**毫秒**（也可写 0.08s）
+ *                         分组错峰：声明它的元素之下所有 .fadein 按文档序递增延迟，
+ *                         第 n 个 = data-delay + n × data-stagger
+ *     · 达到阈值就播，**完全离开视窗**才复位；复位是瞬时的（无过渡），
+ *       所以滚回来能干净地重播；元素只是部分露在外面时不会被啪地收起来
+ *     · 首屏内的元素初始化时直接给最终态：不播动画、也不会闪一下
+ *     · window.streack.flag.noAnimation 或系统「减少动态效果」时一律直接显示
+ *     · 不要挂在 .loop-cards 容器内部：卡片会被克隆搬运，克隆件会把状态一起复制走
+ *     · 例：<section data-distance="3rem" data-angle="90" data-stagger="80">
+ *             <div class="fadein glass">第一张</div>
+ *             <div class="fadein glass" data-delay="0.2">第二张（再晚 200ms）</div>
+ *           </section>
  *
  * 快速开始：
  *   1. 复制本文件为 src/pages/new-page.astro

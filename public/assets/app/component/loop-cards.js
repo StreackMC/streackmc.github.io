@@ -74,6 +74,7 @@
  */
 
 import { bindCommandOn } from '../frame/commands.js';
+import { isEntryVisible, parseThreshold, thresholdList } from '../frame/visibility.js';
 
 const STYLE_HREF = new URL('./loop-cards.css', import.meta.url).href;
 
@@ -103,48 +104,6 @@ const SPEED_BASE = 1.2;
 
 /** 停顿模式的缺省停留时长（秒） */
 const HOLD_DEFAULT_SEC = 2;
-
-/** 进入视窗的缺省播放阈值（容器面积占比）—— 见 data-intersect-threshold */
-const INTERSECT_DEFAULT = 0.2;
-
-/**
- * 生成 IntersectionObserver 的阈值列表
- *
- * 0 必留（完全离开 / 重新进入各来一次回调）；再按 0.05 的步长铺到目标阈值。
- * 铺细步长不是为了精度，而是为了「容器比视口还大」的情形：这时 intersectionRatio
- * 的上限本身就可能低于目标阈值（10 屏高的容器永远 ≤ 0.1），只有中间那些阈值
- * 才会给出回调，isPlayingEntry 才有机会改用「盖住视口多少」来判断。
- * @param {number} t 目标阈值 0 ~ 1
- * @returns {number[]}
- */
-function thresholdList(t) {
-  const list = [0];
-  if (!(t > 0)) return list;
-  for (let v = 0.05; v < t - 0.001; v += 0.05) list.push(Math.round(v * 100) / 100);
-  list.push(t);
-  return list;
-}
-
-/**
- * 这条交叉记录算不算「已经进视窗、可以播放」
- *
- * 主判据是容器被看到的部分占它自身的比例 —— 即「宽 / 高的 20% 进了视窗」。
- * 但容器比视口还大时这个比例的上限够不到阈值（见 thresholdList），于是退一步看
- * 「它盖住了视口多少」，免得一个占满屏的容器在视窗里却永远不播。
- * @param {IntersectionObserverEntry} entry
- * @param {number} threshold 0 ~ 1（0 = 露出一点就播）
- * @returns {boolean}
- */
-function isPlayingEntry(entry, threshold) {
-  if (!entry.isIntersecting) return false;
-  if (entry.intersectionRatio + 0.001 >= threshold) return true;
-  const root = entry.rootBounds;
-  const rect = entry.intersectionRect;
-  if (!root || !rect) return false;
-  const rootArea = root.width * root.height;
-  if (!(rootArea > 0)) return false;
-  return (rect.width * rect.height) / rootArea + 0.001 >= threshold;
-}
 
 /**
  * 注入组件样式表，并返回「就绪」Promise（同一份只注入、只等一次）
@@ -340,14 +299,9 @@ function initInstance(container) {
     : 0;
 
   // 进入视窗的播放阈值（容器面积占比）：缺省 0.2，可被 data-intersect-threshold 覆写。
-  // 写 off / none / false 时置 null = 关闭「离屏暂停」，离屏照播。
-  const thresholdRaw = String(container.dataset.intersectThreshold ?? '').trim();
-  const thresholdNum = parseFloat(thresholdRaw);
-  const intersectThreshold = /^(off|none|false|never)$/i.test(thresholdRaw)
-    ? null
-    : Number.isFinite(thresholdNum)
-      ? Math.min(1, Math.max(0, thresholdNum))
-      : INTERSECT_DEFAULT;
+  // 写 off / none / false 时得到 null = 关闭「离屏暂停」，离屏照播。
+  // 判定语义与 fadein 共用一份实现（frame/visibility.js），两处不会各说各话
+  const intersectThreshold = parseThreshold(container.dataset.intersectThreshold);
 
   // 卡片列表（重复初始化时保留首轮的引用）
   if (!container._loopCards) container._loopCards = [...container.children];
@@ -657,10 +611,10 @@ function initInstance(container) {
 
     if (autoScroll) {
       if (intersectThreshold !== null && typeof IntersectionObserver === 'function') {
-        // 观察器只当开关：够了阈值就起循环，掉出去就停（阈值语义见 isPlayingEntry）
+        // 观察器只当开关：够了阈值就起循环，掉出去就停（阈值语义见 frame/visibility.js）
         container._loopIntersectObs = new IntersectionObserver((entries) => {
           const last = entries[entries.length - 1];
-          if (last) setInView(isPlayingEntry(last, intersectThreshold));
+          if (last) setInView(isEntryVisible(last, intersectThreshold));
         }, { threshold: thresholdList(intersectThreshold) });
         container._loopIntersectObs.observe(container);
       } else {

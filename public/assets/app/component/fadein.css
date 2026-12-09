@@ -1,0 +1,55 @@
+/* ============================================================
+ * fadein —— 滚动入场动画（逻辑见 component/fadein.js）
+ *
+ * 只有元素被 JS 写上 data-fadestatus 之后这里才有规则命中它。
+ * 这就是「JS 不跑 = 内容正常可见」的保障：没声明 features、模块加载失败、
+ * 脚本被拦，元素都保持完全可见，不会永久隐身。
+ *
+ * 状态只有两个：
+ *   out —— 起始态：透明 + 沿 data-angle 方向偏移（位移量由 JS 写进 --fadein-x/y）
+ *   in  —— 最终态：不透明 + 归位
+ * out 态**不带过渡**，所以「复位」永远是瞬时的 —— 重播时才能确定从初始位起步；
+ * 元素复位时已经整个离开视窗，肉眼也看不到这次瞬变（见 fadein.js 的两套条件说明）。
+ *
+ * ⚠️ 这里用独立的 translate 属性，而不是 transform：
+ *   · 它与元素自身的 transform / rotate / scale 是叠加关系，不会把别人写的
+ *     transform 覆盖掉（.fadein 常挂在已有位移或旋转的元素上）
+ *   · 归位写 translate: none 而不是 translate: 0 0，动画结束后不留合成层
+ *   代价是要求浏览器支持独立变换属性（Chrome 104+ / Safari 14.1+ / Firefox 72+）；
+ *   更老的浏览器会丢掉 translate 声明，退化成「只有淡入、没有位移」。
+ * ============================================================ */
+
+.fadein {
+  /* 缺省值；JS 会按 data-* 逐元素覆写。写成变量是为了让页面也能用 CSS 直接调 */
+  --fadein-x: 0px;
+  --fadein-y: 0px;
+  --fadein-duration: 0.6s;
+  --fadein-delay: 0s;
+  --fadein-easing: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 起始态：瞬时（无过渡）落在偏移位 */
+.fadein[data-fadestatus="out"] {
+  opacity: 0;
+  translate: var(--fadein-x) var(--fadein-y);
+  transition: none;
+}
+
+/* 最终态：从当前值过渡回来 */
+.fadein[data-fadestatus="in"] {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity var(--fadein-duration) var(--fadein-easing) var(--fadein-delay),
+    translate var(--fadein-duration) var(--fadein-easing) var(--fadein-delay);
+}
+
+/* 系统要求「减少动态效果」：直接给最终态。
+   放在最后，靠同权重后出现覆盖上面两条（JS 那边也会跳过观察，这里是双保险） */
+@media (prefers-reduced-motion: reduce) {
+  .fadein[data-fadestatus] {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+}

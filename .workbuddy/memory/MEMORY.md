@@ -7,7 +7,7 @@
 
 ## 代码结构
 `public/assets/app/` 分层：
-- `frame/`：entry.js / init.js（唯一两个组合根）、dom.js、utils.js、storage.js、fragments.js、init-hooks.js、commands.js、page-config.js、api.js、framework.css
+- `frame/`：entry.js / init.js（唯一两个组合根）、dom.js、utils.js、storage.js、fragments.js、init-hooks.js、commands.js、page-config.js、api.js、visibility.js、framework.css
 - `component/`：toolbar/、search.js、popups.js、dialog.js、counting.js、video-bg.js、loop-cards.js、selector/
 - `config/`：toolbar-presets.js；`page/`：home.js、doc.js、download.js、career.js
 依赖方向 `page → component → frame`；旧 `framework.js`、`assets/code/` 已不存在。
@@ -32,6 +32,8 @@
   - 停顿模式进度条与卡片同帧起步：`advance()` 里立刻 `stepIndex = nextIndex` + `resetHold()`，hold 计时与 MOVE_MS 滑入并行；切换动作仍只在 `phase==='hold'` 时发生。
   - 进度极小时填充宽度会短于圆角直径 → `.loop-cards-dot-fill` 用 `min-width: calc(var(--dot-min) * var(--loop-dot-size))` 保底一颗圆点；`--dot-min` 只对当前点置 1，否则未激活点里会多出白杠。
 - Selector：多实例；`renderLayer(…, autoScroll)` 控制滚动（初始化不滚，重新选择/面包屑回退也要显式 true）；URL 同步仅在设了 id 时启用，`data-selector-history="false"` 用 replaceState。
+- 可见性判定统一走 `frame/visibility.js`（`parseThreshold` / `thresholdList` / `isEntryVisible` / `isRectVisible`）：loop-cards 与 fadein 共用，主判据是「目标面积占比进视窗」，目标比视口大时退回「盖住视口多少」。
+- fadein：`.fadein` 元素级滚动入场；属性 `data-from`/`data-angle`(0-359，0=从上方来、顺时针)/`data-distance`(长度)/`data-duration`(纯数字按秒)/`data-delay`/`data-easing`/`data-threshold`/`data-once`/`data-stagger`(纯数字按毫秒)，**就近祖先继承**。CSS 只对 `data-fadestatus` 生效 → JS 不跑时内容正常可见（不能改成 `.fadein{opacity:0}`）。达阈值播、**完全离屏**才复位（复位无过渡）；首屏内元素初始化即最终态。用独立 `translate` 属性而非 transform，避免覆盖元素自带 transform。跳过 `.loop-cards` 内部元素（克隆件会复制状态）。
 
 ## Markdown 管线
 - `src/content/**.md` → catch-all `[...slug].astro` + DocLayout；`src/plugins/rehype-doc.mjs` 提供锚点、链接糖、代码复制、callout、复选框、注释合并。
