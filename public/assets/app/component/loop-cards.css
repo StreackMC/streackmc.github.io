@@ -175,10 +175,11 @@
 }
 
 .loop-cards-dot {
+  --loop-dot-size: 0.45rem;   /* 圆点直径；也是进度的最小宽度（见 .loop-cards-dot-fill） */
   position: relative;
   flex-shrink: 0;
-  width: 0.45rem;
-  height: 0.45rem;
+  width: var(--loop-dot-size);
+  height: var(--loop-dot-size);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.4);
   cursor: pointer;
@@ -207,6 +208,11 @@
      ⚠️ 不要改用 transform: scaleX(--p)：横向缩放会把圆角一并压扁，
      右端变成椭圆帽，与底衬的圆角对不上；用宽度就自始至终是同一枚胶囊 */
   width: calc(var(--p, 0) * 100%);
+  /* 进度很小时宽度会短于圆角直径，细条状根本看不出圆角 —— 保底一颗圆点。
+     --dot-min 由 JS 写入（当前点且 p>0 时为 1，其余为 0）：
+     绝不能让这条底线对所有点生效，否则未激活的小圆点里会各多出一条白杠。
+     注意它在 p 上不产生跳变 —— 宽度涨到 min-width 之前斜率变平，之后接着涨 */
+  min-width: calc(var(--dot-min, 0) * var(--loop-dot-size));
   border-radius: 999px;
   background: #fff;
   pointer-events: none;

@@ -30,6 +30,12 @@
  *                          false —— 控制器参与布局、把容器撑开，不与卡片重叠
  *                          true  —— 控制器绝对定位于上表六方位之一，叠在卡片上
  *
+ *   data-intersect-threshold  "0" ~ "1" | "off"（缺省 0.2）
+ *                          「进视窗多少才算在播」——按容器的面积占比计（0.2 = 容器的
+ *                          宽 / 高有 20% 进了视窗）。只有**自动**动作受它约束（连续滚动、
+ *                          定时切换）；手动上一张 / 下一张 / 进度点任何时候都能用。
+ *                          写 0 = 露出一点就播；写 off / none / false = 关掉这个机制（离屏照播）
+ *
  * 初始化时生成的结构：
  *   .loop-cards[data-*]
  *     ├ .loop-cards-viewport > .loop-cards-track > 前导克隆 ×N + 卡片 ×N + 尾部克隆 ×N
@@ -56,6 +62,12 @@
  *     另一侧移动；因此「下一张」在 reverted 下对应索引递减（视觉与进度点始终一致）
  *   · window.streack.flag.noAnimation 为真时整体不动画
  *   · data-speed="0"（关闭自动滚动）时连 rAF 循环都不启动：位移只在手动操作时改变
+ *   · 离屏即停：IntersectionObserver 只当「开关」，位移与停留计时一律在 rAF 里推进，
+ *     停掉循环就等于冻结；重新进视窗后从冻结点接着走（进度不丢、也不补跳），
+ *     判定阈值见 data-intersect-threshold。手动操作不受影响 —— 离屏时点进度点照样切
+ *   · 停顿模式的进度条与卡片**同时**起步：切换一开始，当前点就挪到目标卡片并清零，
+ *     停留计时与 MOVE_MS 的步进动画并行（旧行为是等动画落地才重新计时，观感很迟钝）
+ *   · 进度条填充宽度小于自身高度时保底是一颗圆点（否则细条状根本没有圆角）
  *   · 页面切到后台（document.hidden）暂停，回到前台继续
  *   · 视口带 pointer-events:none（卡片不拦截点击）；需要卡片可点就删掉该样式
  *   · 样式由 component/loop-cards.css 自动注入，页面无需手写 <link>
@@ -91,6 +103,48 @@ const SPEED_BASE = 1.2;
 
 /** 停顿模式的缺省停留时长（秒） */
 const HOLD_DEFAULT_SEC = 2;
+
+/** 进入视窗的缺省播放阈值（容器面积占比）—— 见 data-intersect-threshold */
+const INTERSECT_DEFAULT = 0.2;
+
+/**
+ * 生成 IntersectionObserver 的阈值列表
+ *
+ * 0 必留（完全离开 / 重新进入各来一次回调）；再按 0.05 的步长铺到目标阈值。
+ * 铺细步长不是为了精度，而是为了「容器比视口还大」的情形：这时 intersectionRatio
+ * 的上限本身就可能低于目标阈值（10 屏高的容器永远 ≤ 0.1），只有中间那些阈值
+ * 才会给出回调，isPlayingEntry 才有机会改用「盖住视口多少」来判断。
+ * @param {number} t 目标阈值 0 ~ 1
+ * @returns {number[]}
+ */
+function thresholdList(t) {
+  const list = [0];
+  if (!(t > 0)) return list;
+  for (let v = 0.05; v < t - 0.001; v += 0.05) list.push(Math.round(v * 100) / 100);
+  list.push(t);
+  return list;
+}
+
+/**
+ * 这条交叉记录算不算「已经进视窗、可以播放」
+ *
+ * 主判据是容器被看到的部分占它自身的比例 —— 即「宽 / 高的 20% 进了视窗」。
+ * 但容器比视口还大时这个比例的上限够不到阈值（见 thresholdList），于是退一步看
+ * 「它盖住了视口多少」，免得一个占满屏的容器在视窗里却永远不播。
+ * @param {IntersectionObserverEntry} entry
+ * @param {number} threshold 0 ~ 1（0 = 露出一点就播）
+ * @returns {boolean}
+ */
+function isPlayingEntry(entry, threshold) {
+  if (!entry.isIntersecting) return false;
+  if (entry.intersectionRatio + 0.001 >= threshold) return true;
+  const root = entry.rootBounds;
+  const rect = entry.intersectionRect;
+  if (!root || !rect) return false;
+  const rootArea = root.width * root.height;
+  if (!(rootArea > 0)) return false;
+  return (rect.width * rect.height) / rootArea + 0.001 >= threshold;
+}
 
 /**
  * 注入组件样式表，并返回「就绪」Promise（同一份只注入、只等一次）
@@ -254,6 +308,15 @@ function initInstance(container) {
   if (container._loopTimer) clearTimeout(container._loopTimer);
   container._loopRaf = 0;
   container._loopTimer = 0;
+  // 上一轮的可见性观察器必须立刻断开：它的闭包攥着上一轮的 track 与运行状态，
+  // 在本次测量完成前若它回调，会把上一轮的 rAF 循环重新拉起来（幽灵循环）
+  if (container._loopIntersectObs) {
+    container._loopIntersectObs.disconnect();
+    container._loopIntersectObs = null;
+  }
+  // 换代号：测量是异步的（等样式表 + 字体），这期间可能又发起一次初始化 ——
+  // 过期的那一轮看到代号变了就直接收手，避免两个循环 / 两个观察器并存
+  const generation = (container._loopGeneration = (container._loopGeneration || 0) + 1);
 
   const orientation = container.dataset.orientation || 'horizontal';
   const cfg = ORIENTATIONS[orientation] || ORIENTATIONS.horizontal;
@@ -276,6 +339,16 @@ function initInstance(container) {
     ? (secondsToMs(speed ?? HOLD_DEFAULT_SEC) || HOLD_DEFAULT_SEC * 1000)
     : 0;
 
+  // 进入视窗的播放阈值（容器面积占比）：缺省 0.2，可被 data-intersect-threshold 覆写。
+  // 写 off / none / false 时置 null = 关闭「离屏暂停」，离屏照播。
+  const thresholdRaw = String(container.dataset.intersectThreshold ?? '').trim();
+  const thresholdNum = parseFloat(thresholdRaw);
+  const intersectThreshold = /^(off|none|false|never)$/i.test(thresholdRaw)
+    ? null
+    : Number.isFinite(thresholdNum)
+      ? Math.min(1, Math.max(0, thresholdNum))
+      : INTERSECT_DEFAULT;
+
   // 卡片列表（重复初始化时保留首轮的引用）
   if (!container._loopCards) container._loopCards = [...container.children];
   const cards = container._loopCards;
@@ -293,6 +366,7 @@ function initInstance(container) {
 
   // 测量与启动（须等样式表 + 字体就绪，见文件尾部的 Promise.all）
   const measure = () => requestAnimationFrame(() => {
+    if (generation !== container._loopGeneration) return;   // 已有更新的一轮接管了
     const posOf = (el) => (cfg.axis === 'x' ? el.offsetLeft : el.offsetTop);
     const viewportSize = cfg.axis === 'x' ? viewport.clientWidth : viewport.clientHeight;
     const stripSize = cfg.axis === 'x' ? track.scrollWidth : track.scrollHeight;
@@ -368,6 +442,8 @@ function initInstance(container) {
     let offset = canonicalOffset(stepIndex);
     let paused = false;
     let hidden = false;
+    // 是否在视窗内 —— 由 IntersectionObserver 维持（跨重建保留上次结论，避免闪一下再停）
+    let inView = container._loopInView !== false;
     let phase = 'hold';      // 仅停顿模式：'hold' 停留 | 'move' 步进动画中
     let holdStart = 0;       // 当前计时段起点（0 = 未开始 / 已结算）
     let holdElapsed = 0;     // 已累计的停留毫秒数（暂停、切后台时保留，进度不丢）
@@ -427,7 +503,14 @@ function initInstance(container) {
         const active = i === stepIndex;
         d.dataset.active = String(active);
         const fill = d.firstElementChild;
-        if (fill) fill.style.setProperty('--p', active ? String(p) : '0');
+        if (!fill) return;
+        fill.style.setProperty('--p', active ? String(p) : '0');
+        // 进度很小时填充宽度会短于圆角直径（0.45rem 高），细条状根本看不出圆角 ——
+        // 给当前点的填充一个「至少一颗圆点」的最小宽度。--dot-min 只对当前点置 1：
+        // 其余点的填充必须保持宽度 0，否则每个小圆点里都会多出一条白杠。
+        // 这条底线在 p 上不产生跳变（宽度到 min-width 那段斜率变平而已），
+        // 视觉上就是「先一颗圆点，再长成胶囊」
+        fill.style.setProperty('--dot-min', active && p > 0 ? '1' : '0');
       });
     };
 
@@ -438,6 +521,10 @@ function initInstance(container) {
      * 因此滑动方向始终正确，动画结束后再由 normalize() 无声归位。
      * 注意「下一张」的**索引**方向：内容朝哪边移动由 cfg.dir 决定，
      * 而索引必须跟着**画面**走（reverted 下下一张是索引递减），否则进度点会与画面相反。
+     *
+     * 进度条与卡片**同时**起步：这里立刻把当前项挪到目标卡片并清零，
+     * 之后再切时 hold 计时在 tickPausing 里与那段步进动画并行推进 ——
+     * 旧实现等到 MOVE_MS 之后才重新计时，观感上「卡片先切完，进度条才动」。
      */
     const advance = (forward) => {
       if (phase === 'move') return;
@@ -448,12 +535,13 @@ function initInstance(container) {
       // 不能因为「反向等价落点更近」而往回滑 —— 见 directedStepOffset 的说明
       offset = directedStepOffset(offset, canonicalOffset(nextIndex), span, sign * cfg.dir);
       apply();
+      // 立刻切到目标卡片：当前点展开 + 填充归零，与下方的滑入动画同一帧起步
+      stepIndex = nextIndex;
+      container._loopStep = stepIndex;
+      resetHold();
       container._loopTimer = setTimeout(() => {
         phase = 'hold';
-        stepIndex = nextIndex;
-        container._loopStep = stepIndex;
         normalize();           // 与刚才落点画面相同 → 瞬间归位，肉眼不可见
-        resetHold();
         container._loopTimer = 0;
       }, MOVE_MS);
     };
@@ -468,7 +556,7 @@ function initInstance(container) {
       resetHold();
     };
 
-    const frozen = () => hidden || paused || window?.streack?.flag?.noAnimation;
+    const frozen = () => hidden || paused || !inView || window?.streack?.flag?.noAnimation;
 
     /** 连续模式：每帧位移 */
     const tickContinuous = () => {
@@ -479,20 +567,21 @@ function initInstance(container) {
       apply();
     };
 
-    /** 停顿模式：停留计时 → 满了就步进。暂停 / 切后台时结算进度，恢复后接着走 */
+    /**
+     * 停顿模式：停留计时 → 满了就步进。暂停 / 失焦 / 出视窗时结算进度，恢复后接着走
+     *
+     * 计时不再等步进动画结束才重新开始：advance() 已经把当前项切到目标卡片并清零，
+     * 这里照常累加 —— 进度条因此与滑入动画同步长，不再「迟钝」。
+     * 但**切换动作**依然只能发生在 phase==='hold' 时：动画期间进度冲满就地等它落地。
+     */
     const tickPausing = (ts) => {
       container._loopRaf = requestAnimationFrame(tickPausing);
       lastTs = ts;
       if (frozen()) { freezeHold(); return; }
-      if (phase !== 'hold') return;
       if (!holdStart) holdStart = ts;
       const p = Math.min(1, (holdElapsed + (ts - holdStart)) / holdMs);
       renderDots(p);
-      if (p >= 1) {
-        holdElapsed = 0;
-        holdStart = 0;
-        advance(true);
-      }
+      if (p >= 1 && phase === 'hold') advance(true);   // 归零在 advance 里一并做掉
     };
 
     // ---------- 事件 ----------
@@ -534,16 +623,52 @@ function initInstance(container) {
     document.addEventListener('visibilitychange', container._loopVisHandler);
 
     // ---------- 启动 ----------
+    /**
+     * 开 / 关 rAF 循环 —— 位移与停留计时**只**在循环里推进，所以停掉循环就等于冻结，
+     * 不存在「停了还在算」的空转；重新进入视窗后从冻结点接着走（不补跳、不清进度）。
+     * 关闭自动滚动（data-speed="0"）时永远不起循环：位移只在手动操作时改变。
+     */
+    const startLoop = () => {
+      if (!autoScroll || !inView || container._loopRaf) return;
+      container._loopRaf = requestAnimationFrame(isPausing ? tickPausing : tickContinuous);
+    };
+
+    const stopLoop = () => {
+      if (container._loopRaf) cancelAnimationFrame(container._loopRaf);
+      container._loopRaf = 0;
+      freezeHold();   // 结算已走过的停留时间，回来接着走
+    };
+
+    const setInView = (v) => {
+      if (v === inView) return;
+      inView = v;
+      container._loopInView = v;
+      if (v) startLoop();
+      else stopLoop();
+    };
+
     apply();
     if (isPausing) {
       container._loopStep = stepIndex;
       renderDots(0);
       // 步进动画用 CSS transition 完成（时长与 MOVE_MS 一致）
       track.style.transition = moveTransition;
-      // 关闭自动滚动（data-speed="0"）时不启动循环：手动按钮 / 进度点照常可用
-      if (autoScroll) container._loopRaf = requestAnimationFrame(tickPausing);
-    } else if (autoScroll) {
-      container._loopRaf = requestAnimationFrame(tickContinuous);
+    }
+
+    if (autoScroll) {
+      if (intersectThreshold !== null && typeof IntersectionObserver === 'function') {
+        // 观察器只当开关：够了阈值就起循环，掉出去就停（阈值语义见 isPlayingEntry）
+        container._loopIntersectObs = new IntersectionObserver((entries) => {
+          const last = entries[entries.length - 1];
+          if (last) setInView(isPlayingEntry(last, intersectThreshold));
+        }, { threshold: thresholdList(intersectThreshold) });
+        container._loopIntersectObs.observe(container);
+      } else {
+        inView = true;   // 不支持或不启用 → 退回「一直在播」
+      }
+      // 乐观启动：首帧就转起来；若此刻其实在视窗外，观察器下一次回调立刻把它停下
+      // （跨重建保留的 inView=false 会在这里直接拦住，等观察器说进视窗了再说）
+      startLoop();
     }
   });
 

@@ -28,6 +28,9 @@
 
 ## 组件要点
 - loop-cards：三段式轨道（前后各一圈克隆）；`cardOffsets` 必须实测；步进按行进方向过滤等价位移、跳转取最近；带过渡归位时先关 transition；进度条用宽度而非 scaleX；样式异步注入后等 `stylesReady()` 再测量；ResizeObserver 防抖重建。`data-speed="0"` = 永不自动滚。
+  - 离屏暂停：IntersectionObserver 只当开关，位移与停留计时全在 rAF 内推进，停循环即冻结、回来接着走；阈值 `data-intersect-threshold`（缺省 0.2，写 off 关闭），容器比视口大时退回「盖住视口多少」判定。重建必须先 `disconnect()` 旧观察器 + 用 `_loopGeneration` 代号防止幽灵循环。
+  - 停顿模式进度条与卡片同帧起步：`advance()` 里立刻 `stepIndex = nextIndex` + `resetHold()`，hold 计时与 MOVE_MS 滑入并行；切换动作仍只在 `phase==='hold'` 时发生。
+  - 进度极小时填充宽度会短于圆角直径 → `.loop-cards-dot-fill` 用 `min-width: calc(var(--dot-min) * var(--loop-dot-size))` 保底一颗圆点；`--dot-min` 只对当前点置 1，否则未激活点里会多出白杠。
 - Selector：多实例；`renderLayer(…, autoScroll)` 控制滚动（初始化不滚，重新选择/面包屑回退也要显式 true）；URL 同步仅在设了 id 时启用，`data-selector-history="false"` 用 replaceState。
 
 ## Markdown 管线

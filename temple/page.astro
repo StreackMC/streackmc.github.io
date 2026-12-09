@@ -102,9 +102,13 @@
  *                （若同时又 data-speed="0" → 整个控制器都不渲染）
  *         data-controller-pos      left|center|right + top|bottom（缺省 right-bottom）
  *         data-controller-overlap  true | false(缺省)：是否与卡片重叠；false 时控制器把容器撑开
+ *         data-intersect-threshold 0 ~ 1 | off（缺省 0.2）：进视窗多少（容器面积占比）才自动播；
+ *                                  离屏时整个动画循环停摆（省电），回到视窗内接着走。
+ *                                  手动上一张 / 下一张 / 进度点不受限制；off = 关掉该机制
  *     · 内容不超一屏时居中且不滚动（控制器也不渲染）；超出则复制一份实现无缝回绕
  *     · 垂直轮播需给容器限定高度（否则视口撑满全部卡片、不产生滚动）
- *     · 页面切到后台（切标签页）时自动暂停，回到前台继续
+ *     · 页面切到后台（切标签页）或滚出视窗时自动暂停，回来继续
+ *     · 停顿模式下进度条与卡片同步起步（切换开始即重新累计，不等滑入动画结束）
  *     · 例：<div class="loop-cards" data-type="pausing" data-speed="3"
  *              data-controller-type="progress" data-controller-pos="center-bottom">
  *
