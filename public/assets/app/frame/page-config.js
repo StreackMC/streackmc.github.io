@@ -28,6 +28,7 @@ export const featureRegistry = new Map([
   ['videoBg', { module: '../component/video-bg.js', init: 'initVideoBg' }],
   ['loopCards', { module: '../component/loop-cards.js', init: 'initLoopCards' }],
   ['counting', { module: '../component/counting.js', init: 'initCounting' }],
+  ['fadein', { module: '../component/fadein.js', init: 'initFadein' }],
 ]);
 
 /**

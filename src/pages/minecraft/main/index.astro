@@ -98,6 +98,7 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
         flex-direction: column;
         /* 图片等比放大后溢出的部分在此裁掉 */
         overflow: hidden;
+        padding-top: 0px;
       }
 
       .loop-cards s-card *[slot=image] {
@@ -110,6 +111,7 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        background: transparent;
       }
 
       .loop-cards s-card *[slot=image] img {

@@ -25,7 +25,19 @@ import FrameworkLayout from '../layouts/FrameworkLayout.astro';
 
   <!-- 正文内容（display:contents 包裹防止 Astro 解释 slot 属性） -->
   <div style="display: contents">
-    <div class="content fullheight" slot="0" data-cmd="slot:1" clickable>
+    <div class="content" slot="0-inserted" style="height: calc(var(--h) * 0.95);" clickable data-cmd="url:/h5event/2612a-sfe/|">
+      <div class="slotBg-I" style="--u: url('https://s41.ax1x.com/2026/12/09/puShgLF.png');"></div>
+      <div class="MiSans glass" pc-only style="--b: 4rem;--l: 3rem; color:#ffffffe0; --fw: 565; padding: 1rem 2rem;">
+        <p class="text-gradient" style="--fs:32px;--fl:68px; margin: 0; --tg-end: #f5f7fa;--tg-start: #c3cfe2;">「维他米尔」</p>
+        <p style="--fs:24px;--fl:52px; margin: 0;">未许位面于此浮现，<br>千变万化中收获璀璨珍宝。</p>
+      </div>
+      <div class="MiSans glass" mobile-only style="--b: 4rem;--l: 12px; --r: 12px; width: auto; color:#ffffffe0; --fw: 565; padding: 1rem .8rem;">
+        <p class="text-gradient" style="--fs:32px;--fl:68px; margin: 0; --tg-end: #f5f7fa;--tg-start: #c3cfe2;">「维他米尔」</p>
+        <p style="--fs:24px;--fl:52px; margin: 0;">未许位面于此浮现，<br>千变万化中收获璀璨。</p>
+      </div>
+    </div>
+
+    <!-- <div class="content fullheight" slot="0" data-cmd="slot:1" clickable>
       <div class="slotBg-V">
         <video poster="https://s41.ax1x.com/2026/07/03/pm0mSYD.png" class="slotBg-V" muted playsinline preload="auto" loop>
           <source src="/assets/video/cover.webm" type="video/webm">
@@ -41,12 +53,12 @@ import FrameworkLayout from '../layouts/FrameworkLayout.astro';
           摄于服务器内<sup data-note="sakura"></sup><sup data-note="media"></sup>
         </p>
       </div>
-    </div>
+    </div> -->
 
     <div class="content half" slot="1" clickable data-cmd="url:/minecraft/main/|">
       <div class="slotBg-I" style="--u:url('https://s41.ax1x.com/2026/07/04/pm0YSts.png');"></div>
       <div style="--t: 3rem; --l:2rem; --a: start; --fw: 575;">
-        <h1 style="--fs:35px;--fl:60px;"><span style="--fs:18px;--fl:28px;">全新版本</span><br>「岭回双壑风」</h1>
+        <h1 style="--fs:35px;--fl:60px;"><span style="--fs:18px;--fl:28px;">主生存服新周目</span><br>「岭回双壑风」</h1>
         <p style="--fs:20px;--fl:36px;">新篇章，新冒险。</p>
         <s-button>即刻体验</s-button>
       </div>
@@ -91,12 +103,38 @@ import FrameworkLayout from '../layouts/FrameworkLayout.astro';
         </p>
       </div>
     </div>
+
+    <div class="content" slot="4" style="background: #292929; height: fit-content;">
+      <div style="position: relative;">
+        <h2 style="--a: center;--fs: 1.75rem;--fl: 3.25rem;--fw: 600;margin-top: 3rem;margin-bottom: 3eem;">
+          <s-icon style="width: 1.5em;">
+            <svg data-v-49a22239="" viewBox="0 -960 960 960">
+              <path data-v-49a22239=""
+                d="M381-116q-44-36-55-92-53 17-107-2t-83-66q-30-48-22-106.5t52-97.5q-42-38-50.5-94T134-678q27-48 81.5-69.5T324-752q11-56 55-92t101-36q57 0 101 36t55 92q56-17 108.5 3t81.5 71q27 50 19.5 104.5T794-480q44 39 52.5 96.5T828-276q-29 51-81.5 68T638-208q-11 56-55 92T482-80q-57 0-101-36Zm101-44q47 0 70.5-40.5T552-280l-28-46q-11 3-21 4.5t-21 1.5q-10 0-20.5-1.5T440-326l-28 46q-24 39-.5 79.5T482-160ZM202-320q24 41 70.5 41t69.5-41l26-46q-8-8-15-17t-12-19q-5-9-9-18.5t-7-19.5h-53q-47 0-70 39.5t0 80.5Zm416 0q23 41 69.5 41t70.5-41q23-41 0-80.5T688-440h-53q-2 10-6.5 19.5T619-402q-5 10-12 19t-15 17l26 46ZM480-480Zm-155-40q3-11 7.5-21.5T342-561q5-9 11.5-17t14.5-16l-26-46q-23-41-69.5-41T202-640q-23 41 0 80.5t70 39.5h53Zm363 0q47 0 70-39.5t0-80.5q-24-41-70.5-41T618-640l-26 46q8 8 14.5 16t11.5 17q5 9 9.5 19.5T635-520h53ZM437-634q11-3 21.5-4.5T480-640q11 0 21.5 1.5T523-634l27-46q23-39 0-79.5T480-800q-47 0-70 40t0 80l27 46Zm0 0q11-3 21.5-4.5T480-640q11 0 21.5 1.5T523-634q-11-3-21.5-4.5T480-640q-11 0-21.5 1.5T437-634Zm-96 232q-5-9-9-18.5t-7-19.5q3 10 7 19.5t9 18.5q5 10 12 19t15 17q-8-8-15-17t-12-19Zm-16-118q3-11 7.5-21.5T342-561q5-9 11.5-17t14.5-16q-8 8-14.5 16T342-561q-5 9-9.5 19.5T325-520Zm157 200q-10 0-20.5-1.5T440-326q11 3 21.5 4.5T482-320q11 0 21-1.5t21-4.5q-11 3-21 4.5t-21 1.5Zm110-46q8-8 15-17t12-19q5-9 9.5-18.5T635-440q-2 10-6.5 19.5T619-402q-5 10-12 19t-15 17Zm43-154q-3-11-7.5-21.5T618-561q-5-9-11.5-17T592-594q8 8 14.5 16t11.5 17q5 9 9.5 19.5T635-520Zm-98.5 96.5Q560-447 560-480t-23.5-56.5Q513-560 480-560t-56.5 23.5Q400-513 400-480t23.5 56.5Q447-400 480-400t56.5-23.5Z">
+              </path>
+            </svg>
+          </s-icon><br>
+          为
+          <span class="text-gradient" style="--tg-start: #a1c4fd;--tg-end: #c2e9fb;">“澪奈Neonai”</span>
+          预备好
+          <sup data-note="neonaic"></sup>
+          <br>
+          <p nosugar style="font-size: .6em;font-weight: 400;line-height: initial;">
+            她，将要在，一直在。<br>
+            <span nosugar class="text-gradient" style="--tg-start: #a1c4fd;--tg-end: #c2e9fb;">“澪奈Neonai”</span>
+            是我们的特邀顾问。尽管身处别方，却依旧能干。<br>
+            无论是看天气还是看服务器，甚至是写代码，<strong nosugar>都行</strong>。
+          </p>
+        </h2>
+      </div>
+    </div>
   </div>
 
   <!-- 注释模板 -->
   <template slot="notes" data-inject="notes">
     <li data-note="sakura">首栏的樱花林中粉色复式建筑由<a href="https://www.bilibili.com/video/BV1Nb421H7NF/" target="_blank">@雪島べま</a>设计，由服内成员建造。</li>
     <li data-note="media">图片或视频摄制使用了光影 ComplementaryUnbound(EuphoriaPatches)与共计16倍采样抗锯齿技术，并为在线查看而压缩优化。实际效果受限于冒险家客户端与设备性能，仅供参考。</li>
+    <li data-note="neonaic">推出时间视开发进度与监管要求而定。即使推出，部分功能的使用仍有限制。</li>
     <!-- <li data-note="apple">Apple Inc. 与本服务器、本站点的运营没有任何关联，后者的相关数据亦不经过 Apple Inc. 传输、保存或运算。</li> -->
   </template>
 
