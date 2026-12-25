@@ -13,7 +13,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(100% - var(--toolbar-padding-v) * 2);
+  width: calc(100% - var(--toolbar-padding-v) * 2 - 1px);
   padding: var(--toolbar-padding-h) var(--toolbar-padding-v);
   display: grid;
   /* 折叠时第二行占 0fr（不可见），展开时变为 1fr（由内容撑开） */
@@ -39,7 +39,7 @@
 /* 在宽度过大时调整显示 */
 @media screen and (min-width: 834px) {
   #toolbar-area {
-    width: calc(100% - var(--toolbar-padding-v) * 2 - 10% * 2);
+    width: calc(100% - var(--toolbar-padding-v) * 2 - 10% * 2 - 1px);
     padding: var(--toolbar-padding-h) calc(var(--toolbar-padding-v) + 10%);
   }
 }
