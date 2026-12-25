@@ -1,0 +1,11 @@
+@font-face {
+  font-family: "WenQuanWeiMiHei";
+  src:
+    url("./streack-hero.woff2") format("woff2"),
+    url("./streack-hero.woff") format("woff"),
+    url("./streack-hero.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+6808, U+6D41;
+}
