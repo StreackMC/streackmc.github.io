@@ -1,8 +1,8 @@
 ---
 import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
 ---
-<FrameworkLayout title="随「尘埃拾遗」一同深入「维他米尔」的美景 —— 栈流 Streack 官方网站" description="介绍了栈流Streack主生存服「尘埃拾遗」活动的专题页面——未许之地浮现一陨，千变万化中收获珍宝" theme="light"
-  features="videoBg">
+<FrameworkLayout title="随「尘埃拾遗」一同深入「维他米尔」的美景 —— 栈流 Streack 官方网站"
+  description="介绍了栈流Streack主生存服「尘埃拾遗」活动的专题页面——未许之地浮现一陨，千变万化中收获珍宝" theme="dark" features="videoBg loopCards">
 
   <template slot="toolbar-nav" loc="「尘埃拾遗」" data-toolbar-nav>
     <div data-cmd="url:/minecraft/main/|" clickable>主生存服</div>
@@ -11,9 +11,88 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
 
   <!-- 正文内容 -->
   <div style="display: contents">
+    <style>
+      /* loop-cards */
+      :not(html) s-card {
+        width: max-content;
+        min-width: min(240px, calc(var(--w) * .6));
+        min-height: calc(var(--h) * .1);
+        display: flex;
+        flex-direction: column;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        margin: 0 32px;
+      }
+
+      .loop-cards s-card {
+        width: calc(var(--w) * .6);
+        max-width: calc(var(--w) * .6);
+        /* 卡片高度自适应，不限制 */
+        height: auto;
+        min-height: 0;
+        margin-right: 32px;
+        border-width: 0;
+        align-items: stretch;
+        flex-direction: column;
+        /* 图片等比放大后溢出的部分在此裁掉 */
+        overflow: hidden;
+        padding-top: 24px;
+      }
+
+      .loop-cards s-card *[slot=image] {
+        width: 100%;
+        /* 图片区域高度固定为视口高的 0.5 */
+        height: calc(var(--h) * .6);
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      .loop-cards s-card *[slot=image] img,
+      .loop-cards s-card *[slot=image] video {
+        /* 纵向不得溢出：高度锁定铺满容器；横向优先允许溢出后被裁切 */
+        width: auto;
+        height: 100%;
+        min-height: 0;
+        max-width: none;
+        max-height: 100%;
+        flex: none;
+        object-fit: cover;
+      }
+
+      .loop-cards s-card:first-child {
+        margin-left: 32px;
+      }
+
+      .loop-cards s-card:last-child {
+        margin-right: 0;
+      }
+
+      @media screen and (max-width: 833px) {
+        .loop-cards s-card {
+          width: calc(var(--w) * .75);
+          max-width: calc(var(--w) * .75);
+          margin-right: 8px;
+        }
+
+        .loop-cards s-card:first-child {
+          margin-left: 0;
+        }
+
+        .loop-cards s-card:last-child {
+          margin-right: 0;
+        }
+      }
+    </style>
+
     <div class="content fullheight" slot="0">
       <div class="slotBg-V">
-        <video poster="https://s41.ax1x.com/2026/12/08/puSavj0.png" data-replay="hero" class="slotBg-V" muted playsinline preload="auto">
+        <video poster="https://s41.ax1x.com/2026/12/08/puSavj0.png" data-replay="hero" class="slotBg-V" muted
+          playsinline preload="auto">
           <source src="/assets/video/sfe-vetirmir.webm" type="video/webm">
           <source src="/assets/video/sfe-vetirmir.mp4" type="video/mp4">
         </video>
@@ -21,12 +100,14 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
       <div class="MiSans" style="--b: 4rem;--l: 3rem; color:#ffffffe0; --fw: 565; transform: translateX(-2em);">
         <h1 style="--fs:42px;--fl:96px; margin: 0;">「维他米尔」</h1>
         <p style="--fs:24px;--fl:52px; margin: 0;">
-          &nbsp;&nbsp;&nbsp;12 月 22 日
+          &nbsp;&nbsp;&nbsp;12 月 26 日
           <span mobile-only><br>&nbsp;&nbsp;</span>
-          随「尘埃拾遗」一同深入美景。
+          于「尘埃拾遗」一同深入美景。
         </p>
       </div>
-      <div class="glass" style="--r: 15%; --b: -16px; padding: .5rem 1rem 22px 1rem; gap: .5rem; flex-direction: row; justify-content: center;" pc-only>
+      <div class="glass"
+        style="--r: 15%; --b: -16px; padding: .5rem 1rem 22px 1rem; gap: .5rem; flex-direction: row; justify-content: center;"
+        pc-only>
         <s-button data-cmd="url:/minecraft/main/s2/|">加入服务器</s-button>
         <s-button data-cmd="url:/doc/event/2026/12-sfe/|" type="filled-tonal">查看详情</s-button>
         <s-tooltip style="width: 40px; height: 40px; margin: auto 0 auto 0;">
@@ -42,7 +123,9 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
           重新播放
         </s-tooltip>
       </div>
-      <div class="glass" style="--r: 5%; --l: 5%; --b: -16px; padding: .5rem 1rem 22px 1rem; gap: .5rem; flex-direction: row; width: auto; justify-content: center;" mobile-only>
+      <div class="glass"
+        style="--r: 5%; --l: 5%; --b: -16px; padding: .5rem 1rem 22px 1rem; gap: .5rem; flex-direction: row; width: auto; justify-content: center;"
+        mobile-only>
         <s-button data-cmd="url:/minecraft/main/s2/|">加入服务器</s-button>
         <s-button data-cmd="url:/doc/event/2026/12-sfe/|" type="filled-tonal">详情</s-button>
         <s-tooltip style="width: 40px; height: 40px; margin: auto 0 auto 0;">
@@ -59,10 +142,106 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
         </s-tooltip>
       </div>
     </div>
+
+    <div class="content" slot="1" style="height: calc(var(--h) * 1.1); background-color: #222;">
+      <img src="https://s41.ax1x.com/2026/12/25/pukIK3D.png"
+        style="position: absolute; top: 0; min-width: var(--w); height: calc(var(--h) * .8); object-fit: cover;">
+      <div style="top: calc(var(--h) * .5); --a:center;--fs:28px;--fl:38px; padding: 0 2em;" pc-only>
+        <h1 style="--fs:42px;--fl:80px;--fw:600;margin-bottom: .45lh;margin-top: 0;">搜集「残尘」</h1>
+        <p nosugar style="line-height: 1lh;">
+          「维他米尔」处处都遗落着物资<br>
+          搜集再转化<sup data-note="sell"></sup>为「残尘」<br>
+          能获得前哨站的嘉奖<br>
+          也能离真相更近一步。
+        </p>
+      </div>
+      <div style="top: calc(var(--h) * .6); --a:center;--fs:28px;--fl:38px; padding: 0 1em;" mobile-only>
+        <h1 style="--fs:42px;--fl:58px;--fw:600;margin-bottom: .45lh;margin-top: 0;">搜集残尘</h1>
+        <p nosugar style="line-height: 1lh;">
+          「维他米尔」处处遗落着物资<br>
+          搜集并转化<sup data-note="sell"></sup>「残尘」<br>
+          前哨站将认可你<br>
+          真相离你将更近。
+        </p>
+      </div>
+    </div>
+
+    <div class="content" slot="2" style="height: calc(var(--h) * 1.1);">
+      <div class="slotBg-I" style="--u:url('https://s41.ax1x.com/2026/12/09/puShkP1.jpg');"></div>
+      <div class="MiSans" style="--t: 5rem;--r: 3rem; color:#ffffffee; --fw: 565;">
+        <h1 style="--fs:42px;--fl:80px; margin: 0;" pc-only>还有什么,&nbsp;速速看</h1>
+        <h1 style="--fs:42px;--fl:80px; margin: 0;" mobile-only>还有什么</h1>
+      </div>
+      <div class="loop-cards" data-type="pausing" data-speed="1" data-controller-type="progress"
+        data-controller-pos="center-bottom" style="margin-top: 7rem;">
+        <s-card nosugar type="outlined" class="glass">
+          <div nosugar slot="image">
+            <video poster="https://s41.ax1x.com/2026/12/25/puk4eq1.png" muted playsinline preload="auto">
+              <source src="/assets/video/sfe-demo1.webm" type="video/webm">
+              <source src="/assets/video/sfe-demo1.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div nosugar slot="text" style="color: #f0f0f0;">
+            自由交战的同时限制高等级装备<sup data-note="equipments-limitation"></sup>，让装备差距不再是战斗的限制条件。
+          </div>
+        </s-card>
+        <s-card nosugar type="outlined" class="glass">
+          <div nosugar slot="image">
+            <video poster="https://s41.ax1x.com/2026/12/25/puk4VM9.png" muted playsinline preload="auto">
+              <source src="/assets/video/sfe-demo2.webm" type="video/webm">
+              <source src="/assets/video/sfe-demo2.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div nosugar slot="text" style="color: #f0f0f0;">
+            通过撤离点安全撤出位面，带出你所获得的全部物资。
+          </div>
+        </s-card>
+        <s-card nosugar type="outlined" class="glass">
+          <div nosugar slot="image">
+            <video poster="https://s41.ax1x.com/2026/12/25/puk4ZrR.png" muted playsinline preload="auto">
+              <source src="/assets/video/sfe-demo3.webm" type="video/webm">
+              <source src="/assets/video/sfe-demo3.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div nosugar slot="text" style="color: #f0f0f0;">
+            不仅如此，「维他米尔」的景色更是一绝。你可尽情欣赏。
+          </div>
+        </s-card>
+      </div>
+    </div>
+
+    <div class="content" slot="3" style="background: #292929; height: fit-content;">
+      <div style="position: relative;">
+        <h2 style="--a: center;--fs: 1.75rem;--fl: 3.25rem;--fw: 600;margin-top: 3rem;margin-bottom: 3eem;">
+          <s-icon style="width: 1.5em;">
+            <svg data-v-49a22239="" viewBox="0 -960 960 960">
+              <path data-v-49a22239=""
+                d="M381-116q-44-36-55-92-53 17-107-2t-83-66q-30-48-22-106.5t52-97.5q-42-38-50.5-94T134-678q27-48 81.5-69.5T324-752q11-56 55-92t101-36q57 0 101 36t55 92q56-17 108.5 3t81.5 71q27 50 19.5 104.5T794-480q44 39 52.5 96.5T828-276q-29 51-81.5 68T638-208q-11 56-55 92T482-80q-57 0-101-36Zm101-44q47 0 70.5-40.5T552-280l-28-46q-11 3-21 4.5t-21 1.5q-10 0-20.5-1.5T440-326l-28 46q-24 39-.5 79.5T482-160ZM202-320q24 41 70.5 41t69.5-41l26-46q-8-8-15-17t-12-19q-5-9-9-18.5t-7-19.5h-53q-47 0-70 39.5t0 80.5Zm416 0q23 41 69.5 41t70.5-41q23-41 0-80.5T688-440h-53q-2 10-6.5 19.5T619-402q-5 10-12 19t-15 17l26 46ZM480-480Zm-155-40q3-11 7.5-21.5T342-561q5-9 11.5-17t14.5-16l-26-46q-23-41-69.5-41T202-640q-23 41 0 80.5t70 39.5h53Zm363 0q47 0 70-39.5t0-80.5q-24-41-70.5-41T618-640l-26 46q8 8 14.5 16t11.5 17q5 9 9.5 19.5T635-520h53ZM437-634q11-3 21.5-4.5T480-640q11 0 21.5 1.5T523-634l27-46q23-39 0-79.5T480-800q-47 0-70 40t0 80l27 46Zm0 0q11-3 21.5-4.5T480-640q11 0 21.5 1.5T523-634q-11-3-21.5-4.5T480-640q-11 0-21.5 1.5T437-634Zm-96 232q-5-9-9-18.5t-7-19.5q3 10 7 19.5t9 18.5q5 10 12 19t15 17q-8-8-15-17t-12-19Zm-16-118q3-11 7.5-21.5T342-561q5-9 11.5-17t14.5-16q-8 8-14.5 16T342-561q-5 9-9.5 19.5T325-520Zm157 200q-10 0-20.5-1.5T440-326q11 3 21.5 4.5T482-320q11 0 21-1.5t21-4.5q-11 3-21 4.5t-21 1.5Zm110-46q8-8 15-17t12-19q5-9 9.5-18.5T635-440q-2 10-6.5 19.5T619-402q-5 10-12 19t-15 17Zm43-154q-3-11-7.5-21.5T618-561q-5-9-11.5-17T592-594q8 8 14.5 16t11.5 17q5 9 9.5 19.5T635-520Zm-98.5 96.5Q560-447 560-480t-23.5-56.5Q513-560 480-560t-56.5 23.5Q400-513 400-480t23.5 56.5Q447-400 480-400t56.5-23.5Z">
+              </path>
+              <!-- 左上到右下的斜杠 -->
+              <line x1="80" y1="-880" x2="880" y2="-80" stroke="#aa3333" stroke-width="120" stroke-linecap="round" />
+            </svg>
+          </s-icon><br>
+          为
+          <span class="text-gradient" style="--tg-start: #a1c4fd;--tg-end: #c2e9fb;">“澪奈Neonai”</span>
+          预备好……？
+          <sup data-note="neonaic"></sup>
+          <br>
+          <p nosugar style="font-size: .6em;font-weight: 400;line-height: initial;">
+            她，现在不在。<br>
+            <span nosugar class="text-gradient" style="--tg-start: #a1c4fd;--tg-end: #c2e9fb;">“澪奈Neonai”</span>
+            最近失踪了，我们正在寻找。<br>
+            如有线索请联系我们。
+          </p>
+        </h2>
+      </div>
+    </div>
   </div>
 
   <!-- 注释模板 -->
   <template slot="notes" data-inject="notes">
+    <li data-note="sell">活动开放期间，收购系统将一并收购「尘埃拾遗」产出资源并以「残尘」结算。</li>
+    <li data-note="equipments-limitation">详细的准入装备限制请参考<a href="/doc/event/2026/12-sfe/#区域行动特性">此文章</a>。</li>
   </template>
 
   <!-- 页面独有逻辑（循环卡片等可选组件由上方 features 声明按需加载） -->
@@ -72,7 +251,7 @@ import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
     requestInitFunc(() => {
       // 需要「框架就绪」后才执行的页面逻辑
 
-            // register replay logic
+      // register replay logic
       (function () {
         const btns = document.querySelectorAll('.video-replay-btn');
         btns.forEach((btn) => {
