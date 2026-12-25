@@ -110,6 +110,12 @@
  *     · 垂直轮播需给容器限定高度（否则视口撑满全部卡片、不产生滚动）
  *     · 页面切到后台（切标签页）或滚出视窗时自动暂停，回来继续
  *     · 停顿模式下进度条与卡片同步起步（切换开始即重新累计，不等滑入动画结束）
+ *     · 卡片里可以直接放 <video>（仅 pausing 模式生效）：
+ *         轮到这张卡片（滑入落地）时自动 play()，离开时 pause 并回到 0（显示 poster）；
+ *         没轮到的卡片一律停在 poster，不会自己播（写了 autoplay 也会被摘掉）。
+ *         这一轮的停留时长 = data-speed 的等待秒数 + 滑入 MOVE_MS + 视频时长
+ *         （多个视频取最长；play() 被浏览器拒绝时不计入时长；时长读不到 2s 兜底）。
+ *         建议视频自带 muted playsinline preload="auto"（静音才允许无交互自动播放）。
  *     · 例：<div class="loop-cards" data-type="pausing" data-speed="3"
  *              data-controller-type="progress" data-controller-pos="center-bottom">
  *

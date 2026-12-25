@@ -68,6 +68,18 @@
  *   · 停顿模式的进度条与卡片**同时**起步：切换一开始，当前点就挪到目标卡片并清零，
  *     停留计时与 MOVE_MS 的步进动画并行（旧行为是等动画落地才重新计时，观感很迟钝）
  *   · 进度条填充宽度小于自身高度时保底是一颗圆点（否则细条状根本没有圆角）
+ *   · 视频兼容（仅 data-type="pausing"）：卡片里放 <video> 即可，组件接管播放 ——
+ *       - 卡片滑到当前位置（步进动画落地后）才 play()，离开时 pause + 回到 0（回到 poster）；
+ *         没轮到的一律停在 poster，不会自己播起来（写了 autoplay 也会被摘掉）
+ *       - 轮到自己时这一轮的停留时长 = 原 data-speed 的等待时长 + 滑入 MOVE_MS + 视频时长；
+ *         视频时长未知（metadata 未到）时先冻结进度等 loadedmetadata，2s 超时兜底
+ *       - 计时以 video.duration 为准，不依赖 'ended' 事件（写了 loop 也照样按一轮时长切走）
+ *       - play() 被浏览器拒（未静音且未交互）→ 该视频不计入时长，退化成普通卡片计时
+ *       - 只播中间一圈的原始卡片；克隆件里的 <video> 去掉了 autoplay 并降为 preload=metadata，
+ *         永远只显示 poster（同一段视频不会被加载 / 解码三份）
+ *       - 卡片里多个 <video> 会一起播，时长取其中最长的那个
+ *       - 连续滚动模式（continuous）没有「当前卡片」概念，不接管视频
+ *       - 内容不足一屏（不轮播）时，停顿模式下卡片里的视频直接播放
  *   · 页面切到后台（document.hidden）暂停，回到前台继续
  *   · 视口带 pointer-events:none（卡片不拦截点击）；需要卡片可点就删掉该样式
  *   · 样式由 component/loop-cards.css 自动注入，页面无需手写 <link>
@@ -104,6 +116,24 @@ const SPEED_BASE = 1.2;
 
 /** 停顿模式的缺省停留时长（秒） */
 const HOLD_DEFAULT_SEC = 2;
+
+/** 等视频 metadata（时长）的最长时间（ms）；超时按「没有视频」处理，免得卡片永远不前进 */
+const VIDEO_META_TIMEOUT = 2000;
+
+/** 生成卡片的克隆副本（停顿模式下不加载视频正文、不自动播 —— 克隆件永远只显示 poster） */
+function cloneCard(card, isPausing) {
+  const node = card.cloneNode(true);
+  if (isPausing) {
+    node.querySelectorAll('video').forEach((v) => {
+      v.removeAttribute('autoplay');
+      v.autoplay = false;
+      // 保留 <source> + poster 只降预载：视频元素的固有尺寸来自元数据 / poster，
+      // 删掉源会让克隆件塌成默认的 300×150，跟原始卡片对不上就露馅了
+      if (v.preload !== 'none') v.preload = 'metadata';
+    });
+  }
+  return node;
+}
 
 /**
  * 注入组件样式表，并返回「就绪」Promise（同一份只注入、只等一次）
@@ -273,6 +303,11 @@ function initInstance(container) {
     container._loopIntersectObs.disconnect();
     container._loopIntersectObs = null;
   }
+  // 上一轮绑在视频上的「时长就绪」监听也摘掉（回调闭包攥着上一轮的运行状态）
+  if (container._loopMetaCleanup) {
+    container._loopMetaCleanup();
+    container._loopMetaCleanup = null;
+  }
   // 换代号：测量是异步的（等样式表 + 字体），这期间可能又发起一次初始化 ——
   // 过期的那一轮看到代号变了就直接收手，避免两个循环 / 两个观察器并存
   const generation = (container._loopGeneration = (container._loopGeneration || 0) + 1);
@@ -308,6 +343,21 @@ function initInstance(container) {
   const cards = container._loopCards;
   if (cards.length === 0) return;
 
+  // 停顿模式接管卡片里的视频：不让它自己播（由「轮到自己」决定）、内联播放（避免移动端被
+  // 系统播放器接管）、预载至少到 metadata（方便提前拿到时长给进度条计时用）
+  if (isPausing) {
+    for (const card of cards) {
+      for (const v of card.querySelectorAll('video')) {
+        v.removeAttribute('autoplay');
+        v.autoplay = false;
+        v.playsInline = true;
+        if (!v.hasAttribute('playsinline')) v.setAttribute('playsinline', '');
+        if (v.preload === 'none') v.preload = 'metadata';
+        try { v.pause(); } catch (e) { /* 忽略已卸载等异常 */ }
+      }
+    }
+  }
+
   // 重建结构：视口 + 轨道（卡片被搬进轨道）
   container.innerHTML = '';
   const viewport = document.createElement('div');
@@ -329,6 +379,17 @@ function initInstance(container) {
     if (stripSize <= viewportSize + 1) {
       track.style.width = '100%';
       track.style.justifyContent = 'center';
+      // 不轮播 = 没有「轮到哪一张」，停顿模式下把卡片里的视频直接播起来
+      if (isPausing) {
+        for (const card of cards) {
+          for (const v of card.querySelectorAll('video')) {
+            if (v.paused) {
+              const p = v.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          }
+        }
+      }
       return;
     }
 
@@ -336,9 +397,9 @@ function initInstance(container) {
     // —— 前导克隆是「上一张」在首卡处能补进画面的前提；
     //    尾部克隆让「下一张」越过末卡时直接滑进下一轮的首卡（不必倒着滑回去）
     const lead = document.createDocumentFragment();
-    cards.forEach((c) => lead.appendChild(c.cloneNode(true)));
+    cards.forEach((c) => lead.appendChild(cloneCard(c, isPausing)));
     track.insertBefore(lead, track.firstChild);
-    cards.forEach((c) => track.appendChild(c.cloneNode(true)));
+    cards.forEach((c) => track.appendChild(cloneCard(c, isPausing)));
     // ⚠️ cloneNode 只复制属性、**不复制事件监听**：卡片上若写有 data-cmd，
     //    克隆出来的副本需要重新绑定，否则它们只是「长得一样」的死元素
     bindCommandOn(track);
@@ -395,13 +456,21 @@ function initInstance(container) {
       : 0;
     let offset = canonicalOffset(stepIndex);
     let paused = false;
-    let hidden = false;
+    let hidden = document.hidden === true;
     // 是否在视窗内 —— 由 IntersectionObserver 维持（跨重建保留上次结论，避免闪一下再停）
     let inView = container._loopInView !== false;
     let phase = 'hold';      // 仅停顿模式：'hold' 停留 | 'move' 步进动画中
     let holdStart = 0;       // 当前计时段起点（0 = 未开始 / 已结算）
     let holdElapsed = 0;     // 已累计的停留毫秒数（暂停、切后台时保留，进度不丢）
     let lastTs = 0;          // 最近一帧时间戳（结算时用）
+    /** 当前卡片这一轮停留总时长（ms）= holdMs + holdLead + 视频时长（见 configureHold） */
+    let holdTotal = holdMs;
+    /** 本轮开始到视频真正开播之间固有耗时：滑入动画 MOVE_MS / 初始化 0 */
+    let holdLead = 0;
+    /** 在等当前卡片视频的时长（metadata 未到）：计时先冻结，免得进度条倒走 */
+    let videoWait = false;
+    /** 本轮「等待时长」的起点（0 = 未开始）：只在看得见、在计时时累计，用于超时兜底 */
+    let videoWaitStart = 0;
 
     /** 步进动画的过渡（normalize 归位后要原样恢复它） */
     const moveTransition = `transform ${MOVE_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`;
@@ -468,6 +537,137 @@ function initInstance(container) {
       });
     };
 
+    const frozen = () => hidden || paused || !inView || window?.streack?.flag?.noAnimation;
+
+    // ---------- 视频 ----------
+    // 仅停顿模式接管卡片里的视频。三条规则：
+    //   1. 只有「轮到」的那张卡才播 —— 落地（步进动画结束、normalize 归位）之后才开始 play()；
+    //      离开时 pause + 回到 0，于是又回到 poster
+    //   2. 只播中间一圈的**原始卡片**：克隆件里的 <video> 被降成 preload=metadata 且不自动播，
+    //      永远只显示 poster（同一段视频不会被加载 / 解码三份）。每一步落地后 normalize()
+    //      都会把视口对齐回原始副本，所以画面顺序里临时出现的克隆件换成原始件是无缝的
+    //   3. 停留时长 = holdMs + 滑入耗时 + 视频时长（见 configureHold）；视频时长以
+    //      video.duration 为准，不用 'ended' 事件 —— loop / 暂停都不影响一轮的长度
+    const blockedVideos = new WeakSet();   // play() 被浏览器拒绝的（自动播放策略），不再重试
+
+    const cardVideos = (card) => [...card.querySelectorAll('video')];
+
+    /** 卡片里是否还有「可播」的视频（没被浏览器拒绝过） */
+    const cardHasPlayableVideo = (card) => cardVideos(card).some((v) => !blockedVideos.has(v));
+
+    /** 卡片内可播视频的最长时长（ms）；时长未知（metadata 未到）或没有可播视频 → 0 */
+    const plannedVideoMs = (card) => {
+      let max = 0;
+      for (const v of cardVideos(card)) {
+        if (blockedVideos.has(v)) continue;
+        const d = v.duration;
+        if (Number.isFinite(d) && d > 0) max = Math.max(max, d * 1000);
+      }
+      return max;
+    };
+
+    /** 当前已落地的卡片索引（-1 = 没有：滑入动画中 / 初始化前） */
+    let armedIndex = -1;
+
+    /** 把某张卡片的视频复位回初始态（暂停 + 回到 0 → poster） */
+    const resetVideosOf = (index) => {
+      for (const v of cardVideos(cards[index])) {
+        try {
+          if (!v.paused) v.pause();
+          if (v.currentTime !== 0) v.currentTime = 0;
+        } catch (e) { /* 元素已卸载等极端情况，忽略 */ }
+      }
+    };
+
+    /** metadata 到了：把视频时长补进本轮计时，同时解除「等待」冻结 */
+    const resolveVideoDuration = (idx) => {
+      if (!videoWait || stepIndex !== idx) return;
+      const ms = plannedVideoMs(cards[idx]);
+      if (!(ms > 0)) return;
+      videoWait = false;
+      videoWaitStart = 0;
+      holdTotal = holdMs + holdLead + ms;
+      holdElapsed = Math.max(holdElapsed, holdLead);
+      holdStart = 0;
+    };
+
+    /** 某个视频的 play() 被拒：不再计入时长；若正因它等待 metadata 就当场了结 */
+    const onVideoBlocked = (idx) => {
+      if (!isPausing || stepIndex !== idx) return;
+      const ms = plannedVideoMs(cards[idx]);
+      if (videoWait) {
+        videoWait = false;
+        videoWaitStart = 0;
+        holdTotal = holdMs + holdLead + ms;
+        holdElapsed = Math.max(holdElapsed, holdLead);
+        holdStart = 0;
+        return;
+      }
+      // 时长早已按它算过，现在把扣掉的时长从本轮总时长里减掉
+      const next = holdMs + holdLead + ms;
+      if (next < holdTotal) holdTotal = next;
+    };
+
+    /**
+     * 让已落地卡片的视频跟随「应不应该播」：frozen() 为真（暂停 / 切后台 / 出视窗 /
+     * 全局 noAnimation）就暂停，恢复后接着播（不从头开始）
+     */
+    const syncVideoPlayback = () => {
+      if (!isPausing || armedIndex < 0) return;
+      const idx = armedIndex;
+      const frozenNow = frozen();
+      for (const v of cardVideos(cards[idx])) {
+        if (frozenNow) {
+          if (!v.paused) v.pause();
+          continue;
+        }
+        if (!v.paused || blockedVideos.has(v)) continue;
+        // 已经播到头了（或上一轮没复位干净）→ 从头来
+        if (v.ended || (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - 0.05)) {
+          try { v.currentTime = 0; } catch (e) { /* 忽略 */ }
+        }
+        const p = v.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            blockedVideos.add(v);
+            onVideoBlocked(idx);
+          });
+        }
+      }
+    };
+
+    /**
+     * 设定当前卡片这一轮的总时长
+     * @param {number} index 当前卡片
+     * @param {number} lead 本轮开始到视频真正开播之间固有耗时（滑入 MOVE_MS；初始化 0）
+     *
+     * 有视频：holdMs + lead + 视频时长；无视频：就是原来的 holdMs。
+     * 视频时长未知时先冻结计时（videoWait），等 loadedmetadata 补上；
+     * 等的太久（VIDEO_META_TIMEOUT，只在看得见、在计时时累计）按没有视频处理，
+     * 免得一张坏卡把轮播卡死 —— 见 tickPausing 的兜底。
+     */
+    const configureHold = (index, lead) => {
+      holdLead = lead;
+      videoWait = false;
+      videoWaitStart = 0;
+      holdTotal = holdMs;
+      if (!isPausing || !autoScroll) return;
+      if (!cardHasPlayableVideo(cards[index])) return;
+      const ms = plannedVideoMs(cards[index]);
+      if (ms > 0) { holdTotal = holdMs + lead + ms; return; }
+      holdTotal = holdMs + lead;
+      videoWait = true;
+    };
+
+    /** 滑入落地（位移已归位到原始副本）：上一张的视频复位成 poster，开始播当前卡片 */
+    const settleVideos = () => {
+      if (!isPausing) return;
+      const prev = armedIndex;
+      armedIndex = stepIndex;
+      if (prev >= 0 && prev !== stepIndex) resetVideosOf(prev);
+      syncVideoPlayback();
+    };
+
     /**
      * 步进一张（forward=false 为上一张）；仅停顿模式使用
      *
@@ -492,10 +692,12 @@ function initInstance(container) {
       // 立刻切到目标卡片：当前点展开 + 填充归零，与下方的滑入动画同一帧起步
       stepIndex = nextIndex;
       container._loopStep = stepIndex;
+      configureHold(stepIndex, MOVE_MS);
       resetHold();
       container._loopTimer = setTimeout(() => {
         phase = 'hold';
         normalize();           // 与刚才落点画面相同 → 瞬间归位，肉眼不可见
+        settleVideos();        // 归位后对齐的必是原始副本 → 在这里才开始播目标卡片的视频
         container._loopTimer = 0;
       }, MOVE_MS);
     };
@@ -506,11 +708,18 @@ function initInstance(container) {
       stepIndex = index;
       container._loopStep = index;
       offset = nearestOffset(offset, canonicalOffset(index), span);
+      phase = 'move';
       apply();
+      configureHold(index, MOVE_MS);
       resetHold();
+      // 与步进一样有待落地时刻：最近等价落点可能是克隆位，落地后 normalize() 归位到原始副本
+      container._loopTimer = setTimeout(() => {
+        phase = 'hold';
+        normalize();
+        settleVideos();
+        container._loopTimer = 0;
+      }, MOVE_MS);
     };
-
-    const frozen = () => hidden || paused || !inView || window?.streack?.flag?.noAnimation;
 
     /** 连续模式：每帧位移 */
     const tickContinuous = () => {
@@ -527,13 +736,27 @@ function initInstance(container) {
      * 计时不再等步进动画结束才重新开始：advance() 已经把当前项切到目标卡片并清零，
      * 这里照常累加 —— 进度条因此与滑入动画同步长，不再「迟钝」。
      * 但**切换动作**依然只能发生在 phase==='hold' 时：动画期间进度冲满就地等它落地。
+     * 视频卡片的时长还没拿到（videoWait）时也当作冻结：进度停在原地，等 metadata 到了再走。
      */
     const tickPausing = (ts) => {
       container._loopRaf = requestAnimationFrame(tickPausing);
       lastTs = ts;
       if (frozen()) { freezeHold(); return; }
+      if (videoWait) {
+        freezeHold();
+        if (!videoWaitStart) videoWaitStart = ts;
+        // 等 metadata 超时（只在看得见时累计）：按没有视频处理，免得坏卡卡住轮播
+        if (ts - videoWaitStart >= VIDEO_META_TIMEOUT) {
+          videoWait = false;
+          videoWaitStart = 0;
+          holdTotal = holdMs + holdLead;
+          holdElapsed = Math.max(holdElapsed, holdLead);
+          holdStart = 0;
+        }
+        return;
+      }
       if (!holdStart) holdStart = ts;
-      const p = Math.min(1, (holdElapsed + (ts - holdStart)) / holdMs);
+      const p = holdTotal > 0 ? Math.min(1, (holdElapsed + (ts - holdStart)) / holdTotal) : 1;
       renderDots(p);
       if (p >= 1 && phase === 'hold') advance(true);   // 归零在 advance 里一并做掉
     };
@@ -551,6 +774,7 @@ function initInstance(container) {
         const path = toggleBtn.querySelector('svg path');
         if (path) path.setAttribute('d', ICONS[paused ? 'play' : 'pause']);  // 只换路径，保留 ripple
         toggleBtn.setAttribute('aria-label', paused ? '继续' : '暂停');
+        syncVideoPlayback();   // 暂停 / 继续 一并管上当前卡片的视频
       });
     }
     const prevBtn = container.querySelector('.loop-cards-btn[data-role="prev"]');
@@ -573,6 +797,7 @@ function initInstance(container) {
     container._loopVisHandler = () => {
       hidden = document.hidden;
       if (hidden) freezeHold();   // 结算进度，回前台接着走
+      syncVideoPlayback();        // 切后台时别让视频在后台还在响
     };
     document.addEventListener('visibilitychange', container._loopVisHandler);
 
@@ -599,14 +824,38 @@ function initInstance(container) {
       container._loopInView = v;
       if (v) startLoop();
       else stopLoop();
+      syncVideoPlayback();    // 进出视窗同样管上视频（离屏不播、省资源）
     };
 
     apply();
     if (isPausing) {
       container._loopStep = stepIndex;
+      configureHold(stepIndex, 0);
       renderDots(0);
       // 步进动画用 CSS transition 完成（时长与 MOVE_MS 一致）
       track.style.transition = moveTransition;
+
+      // 监听原始卡片里视频的时长就绪（只有「时长未知、正在等」时才起作用；带代号守卫）
+      const metaCleanups = [];
+      cards.forEach((card, idx) => {
+        for (const v of cardVideos(card)) {
+          const onMeta = () => {
+            if (generation !== container._loopGeneration) return;
+            resolveVideoDuration(idx);
+          };
+          v.addEventListener('loadedmetadata', onMeta);
+          v.addEventListener('durationchange', onMeta);
+          metaCleanups.push(() => {
+            v.removeEventListener('loadedmetadata', onMeta);
+            v.removeEventListener('durationchange', onMeta);
+          });
+        }
+      });
+      container._loopMetaCleanup = () => metaCleanups.forEach((fn) => fn());
+
+      // 重建可能发生在视频播到一半时：先把全部原始视频复位回 0，再把当前卡片武装起来
+      for (let i = 0; i < cards.length; i++) resetVideosOf(i);
+      armedIndex = stepIndex;
     }
 
     if (autoScroll) {
@@ -624,6 +873,7 @@ function initInstance(container) {
       // （跨重建保留的 inView=false 会在这里直接拦住，等观察器说进视窗了再说）
       startLoop();
     }
+    syncVideoPlayback();   // 初始卡片若带视频，此刻开播（离屏 / 暂停 / 降级时为空操作）
   });
 
   // 等样式表与字体就绪再测量：两者都会改变布局尺寸（字体就绪后文字宽度会变），

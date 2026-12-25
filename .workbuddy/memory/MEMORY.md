@@ -31,6 +31,9 @@
   - 离屏暂停：IntersectionObserver 只当开关，位移与停留计时全在 rAF 内推进，停循环即冻结、回来接着走；阈值 `data-intersect-threshold`（缺省 0.2，写 off 关闭），容器比视口大时退回「盖住视口多少」判定。重建必须先 `disconnect()` 旧观察器 + 用 `_loopGeneration` 代号防止幽灵循环。
   - 停顿模式进度条与卡片同帧起步：`advance()` 里立刻 `stepIndex = nextIndex` + `resetHold()`，hold 计时与 MOVE_MS 滑入并行；切换动作仍只在 `phase==='hold'` 时发生。
   - 进度极小时填充宽度会短于圆角直径 → `.loop-cards-dot-fill` 用 `min-width: calc(var(--dot-min) * var(--loop-dot-size))` 保底一颗圆点；`--dot-min` 只对当前点置 1，否则未激活点里会多出白杠。
+  - 视频兼容（仅 `data-type="pausing"`）：摘掉卡片内 `<video>` 的 autoplay、强制 playsinline、`preload` 至少 metadata；**只播中间一圈的原始卡片**，克隆件 `cloneCard()` 降为 `preload=metadata` 且永不播（否则同一段视频加载/解码三份）；落地（`settleVideos()`：`normalize()` 之后）才 play，离开时 pause + `currentTime=0` 回 poster；`jumpTo` 也要走 `phase='move'` + 落地归位，保证落地后对齐的必是原始副本。
+  - 视频卡片计时 `holdTotal = holdMs + holdLead + 视频时长`（`holdLead`：滑入 MOVE_MS / 初始化 0 —— 与普通卡片一致，滑入时间本来就是从切换那刻起算的）；时长未知先 `videoWait` 冻结计时（不计入进度、进度条不倒走），等 `loadedmetadata`/`durationchange` 补上；超时 `VIDEO_META_TIMEOUT`（2s，只在可见可计时时累计）按无视频兜底；`play()` 被拒（未静音无交互）记入 `blockedVideos` 不计时长。
+  - 视频播放随 `frozen()` 走（暂停按钮 / 切后台 / 出视窗 / noAnimation）→ `syncVideoPlayback()` 在 init、settle、toggle、visibilitychange、setInView 调用；恢复从暂停位置继续；`continuous` 模式完全不接管；内容不足一屏分支直接 play 所有原视频。
 - Selector：多实例；`renderLayer(…, autoScroll)` 控制滚动（初始化不滚，重新选择/面包屑回退也要显式 true）；URL 同步仅在设了 id 时启用，`data-selector-history="false"` 用 replaceState。
 - 可见性判定统一走 `frame/visibility.js`（`parseThreshold` / `thresholdList` / `isEntryVisible` / `isRectVisible`）：loop-cards 与 fadein 共用，主判据是「目标面积占比进视窗」，目标比视口大时退回「盖住视口多少」。
 - fadein：`.fadein` 元素级滚动入场；属性 `data-from`/`data-angle`(0-359，0=从上方来、顺时针)/`data-distance`(长度)/`data-duration`(纯数字按秒)/`data-delay`/`data-easing`/`data-threshold`/`data-once`/`data-stagger`(纯数字按毫秒)，**就近祖先继承**。CSS 只对 `data-fadestatus` 生效 → JS 不跑时内容正常可见（不能改成 `.fadein{opacity:0}`）。达阈值播、**完全离屏**才复位。用独立 `translate` 属性而非 transform，避免覆盖元素自带 transform。跳过 `.loop-cards` 内部元素（克隆件会复制状态）。
