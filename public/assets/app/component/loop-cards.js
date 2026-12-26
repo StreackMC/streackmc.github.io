@@ -72,12 +72,17 @@
  *       - 卡片滑到当前位置（步进动画落地后）才 play()，离开时 pause + 回到 0（回到 poster）；
  *         没轮到的一律停在 poster，不会自己播起来（写了 autoplay 也会被摘掉）
  *       - 轮到自己时这一轮的停留时长 = 原 data-speed 的等待时长 + 滑入 MOVE_MS + 视频时长；
- *         视频时长未知（metadata 未到）时先冻结进度等 loadedmetadata，2s 超时兜底
- *       - 计时以 video.duration 为准，不依赖 'ended' 事件（写了 loop 也照样按一轮时长切走）
- *       - play() 被浏览器拒（未静音且未交互）→ 该视频不计入时长，退化成普通卡片计时
+ *         但**视频段的进度由媒体时间（currentTime）驱动**而不是墙钟：弱网没起播 / 缓冲卡住时
+ *         进度条停在原地等（视频播完才开始按墙钟计原本的等待时长），不会空跑把卡片切走
+ *       - 弱网重试：play() 失败分永久/瞬态（自动播放策略、源不支持 → 拉黑并本轮降级；
+ *         AbortError 等 → 退避重试）；媒体时间 1.2s 没推进就重试 play()，数据到位
+ *         （canplay / canplaythrough）也会再试；连续 6s 没进展则**本轮**降级为普通卡片
+ *         （保留已走进度、补完剩余等待时长），下一轮轮回来重新尝试
+ *       - 视频时长未知（metadata 未到）时先冻结进度等 loadedmetadata，2s 超时兜底；
+ *         时长以 video.duration 为准，不依赖 'ended' 事件（写了 loop 也照样一轮切走）
  *       - 只播中间一圈的原始卡片；克隆件里的 <video> 去掉了 autoplay 并降为 preload=metadata，
  *         永远只显示 poster（同一段视频不会被加载 / 解码三份）
- *       - 卡片里多个 <video> 会一起播，时长取其中最长的那个
+ *       - 卡片里多个 <video> 会一起播，时长取其中最长的那个，进度取最靠前的那条
  *       - 连续滚动模式（continuous）没有「当前卡片」概念，不接管视频
  *       - 内容不足一屏（不轮播）时，停顿模式下卡片里的视频直接播放
  *   · 页面切到后台（document.hidden）暂停，回到前台继续
@@ -119,6 +124,20 @@ const HOLD_DEFAULT_SEC = 2;
 
 /** 等视频 metadata（时长）的最长时间（ms）；超时按「没有视频」处理，免得卡片永远不前进 */
 const VIDEO_META_TIMEOUT = 2000;
+
+/** 弱网重试：退避间隔的起点 / 上限（ms）；按重试次数翻倍 */
+const VIDEO_RETRY_BASE_MS = 500;
+const VIDEO_RETRY_MAX_MS = 4000;
+
+/** 媒体时间多久没推进（墙钟，仅可见未冻结时累计）就触发一次重试（ms） */
+const VIDEO_STALL_RETRY_MS = 1200;
+
+/**
+ * 媒体时间连续多久没推进就放弃本轮的视频段（ms）：
+ * 按「已走进度 + 剩余 holdMs」继续走完并切下一张，免得弱网把轮播卡死。
+ * 只在**本轮**降级 —— 下一轮轮回来会重新尝试播放
+ */
+const VIDEO_PLAY_GIVEUP_MS = 6000;
 
 /** 生成卡片的克隆副本（停顿模式下不加载视频正文、不自动播 —— 克隆件永远只显示 poster） */
 function cloneCard(card, isPausing) {
@@ -463,10 +482,30 @@ function initInstance(container) {
     let holdStart = 0;       // 当前计时段起点（0 = 未开始 / 已结算）
     let holdElapsed = 0;     // 已累计的停留毫秒数（暂停、切后台时保留，进度不丢）
     let lastTs = 0;          // 最近一帧时间戳（结算时用）
-    /** 当前卡片这一轮停留总时长（ms）= holdMs + holdLead + 视频时长（见 configureHold） */
+    /** 当前卡片这一轮停留总时长（ms）= holdLead + videoMs + holdMs（见 configureHold） */
     let holdTotal = holdMs;
-    /** 本轮开始到视频真正开播之间固有耗时：滑入动画 MOVE_MS / 初始化 0 */
+    /** lead 阶段（墙钟）：本轮开始到视频真正开播之间固有耗时：滑入 MOVE_MS / 初始化 0 */
     let holdLead = 0;
+    /**
+     * 视频阶段时长（ms）。这一段的进度**由媒体时间（video.currentTime）驱动**而不是墙钟：
+     * 弱网下没起播 / 缓冲卡住时进度条就停在原地等，不会按墙钟空跑把卡片切走。
+     * 0 = 无视频 / 本轮已降级
+     */
+    let videoMs = 0;
+    /** 视频阶段走完那一刻的墙钟读数（0 = 尚未走完）：之后才开始计 holdMs 墙钟等待 */
+    let afterStartWall = 0;
+    /** 本轮是否已放弃视频段（降级为普通卡片：只按墙钟走完） */
+    let roundVideoDegraded = false;
+    /** 最近一帧的媒体进度（ms），单调不减 —— 视频播完 / 写了 loop 回绕后都不回退 */
+    let lastMediaMs = 0;
+    /** 最近一次看到媒体进度推进的墙钟读数（-1 = 还没开始算卡顿） */
+    let lastProgressWall = -1;
+    /** 本轮连续重试次数（决定退避间隔） */
+    let retryCount = 0;
+    /** 下一次允许重试的墙钟读数（0 = 暂无待重试） */
+    let nextRetryWall = 0;
+    /** 本轮因媒体出错重载过几次（每轮最多 1 次，避免死循环） */
+    let reloadCount = 0;
     /** 在等当前卡片视频的时长（metadata 未到）：计时先冻结，免得进度条倒走 */
     let videoWait = false;
     /** 本轮「等待时长」的起点（0 = 未开始）：只在看得见、在计时时累计，用于超时兜底 */
@@ -512,6 +551,9 @@ function initInstance(container) {
       }
     };
 
+    /** 本轮已过去的墙钟（不含冻结时间，ms）；ts 缺省取最近一帧的时间戳 */
+    const wallMs = (ts) => holdElapsed + (holdStart ? Math.max(0, (ts ?? lastTs ?? holdStart) - holdStart) : 0);
+
     /** 进度归零（点击当前点重置、跳转后、一轮结束时） */
     const resetHold = () => {
       holdElapsed = 0;
@@ -540,19 +582,25 @@ function initInstance(container) {
     const frozen = () => hidden || paused || !inView || window?.streack?.flag?.noAnimation;
 
     // ---------- 视频 ----------
-    // 仅停顿模式接管卡片里的视频。三条规则：
+    // 仅停顿模式接管卡片里的视频。规则：
     //   1. 只有「轮到」的那张卡才播 —— 落地（步进动画结束、normalize 归位）之后才开始 play()；
     //      离开时 pause + 回到 0，于是又回到 poster
     //   2. 只播中间一圈的**原始卡片**：克隆件里的 <video> 被降成 preload=metadata 且不自动播，
     //      永远只显示 poster（同一段视频不会被加载 / 解码三份）。每一步落地后 normalize()
     //      都会把视口对齐回原始副本，所以画面顺序里临时出现的克隆件换成原始件是无缝的
-    //   3. 停留时长 = holdMs + 滑入耗时 + 视频时长（见 configureHold）；视频时长以
-    //      video.duration 为准，不用 'ended' 事件 —— loop / 暂停都不影响一轮的长度
-    const blockedVideos = new WeakSet();   // play() 被浏览器拒绝的（自动播放策略），不再重试
+    //   3. 停留时长 = holdLead（滑入）+ 视频时长 + holdMs（见 configureHold）；但**视频那一段的
+    //      进度由媒体时间 video.currentTime 驱动而不是墙钟**：
+    //        - 还没起播 / 弱网缓冲卡住 → 进度条停在原地等（不再按墙钟空跑把卡片切走）
+    //        - 真正播起来 → 进度跟着 currentTime 走（倍速 / 卡顿都如实反映）
+    //        - 播完（或达到 duration）→ 才开始按墙钟计 holdMs
+    //   4. 弱网重试：play() 被拒要分「永久」与「瞬态」（见 attemptPlay）；媒体时间长时间没推进
+    //      就按退避重试 play()（数据到位时 canplay / canplaythrough 也会再试一次）；
+    //      连续 VIDEO_PLAY_GIVEUP_MS 没进展 → 本轮降级为普通卡片继续轮播，下一轮回来再试
+    const blockedVideos = new WeakSet();   // 永久不可播的（自动播放策略 / 源不支持），不再计入时长
 
     const cardVideos = (card) => [...card.querySelectorAll('video')];
 
-    /** 卡片里是否还有「可播」的视频（没被浏览器拒绝过） */
+    /** 卡片里是否还有「可播」的视频（没被永久拉黑的） */
     const cardHasPlayableVideo = (card) => cardVideos(card).some((v) => !blockedVideos.has(v));
 
     /** 卡片内可播视频的最长时长（ms）；时长未知（metadata 未到）或没有可播视频 → 0 */
@@ -564,6 +612,18 @@ function initInstance(container) {
         if (Number.isFinite(d) && d > 0) max = Math.max(max, d * 1000);
       }
       return max;
+    };
+
+    /** 当前卡片视频阶段已经播到的媒体时间（ms，0 ~ videoMs）：取各视频 currentTime 的最大值 */
+    const mediaElapsedMs = () => {
+      if (!(videoMs > 0)) return 0;
+      let max = 0;
+      for (const v of cardVideos(cards[stepIndex])) {
+        if (blockedVideos.has(v)) continue;
+        const t = Number.isFinite(v.currentTime) ? v.currentTime * 1000 : 0;
+        if (t > max) max = t;
+      }
+      return Math.min(videoMs, max);
     };
 
     /** 当前已落地的卡片索引（-1 = 没有：滑入动画中 / 初始化前） */
@@ -579,6 +639,57 @@ function initInstance(container) {
       }
     };
 
+    /** 本轮视频追踪状态复位（换卡片 / 重开一轮时调用；不动 videoMs） */
+    const resetVideoTracking = () => {
+      afterStartWall = 0;
+      lastMediaMs = 0;
+      lastProgressWall = -1;
+      retryCount = 0;
+      nextRetryWall = 0;
+    };
+
+    /** 排一次重试：连续失败越多次，下次重试越晚（退避，上限 VIDEO_RETRY_MAX_MS） */
+    const scheduleRetry = () => {
+      retryCount += 1;
+      const wait = Math.min(VIDEO_RETRY_MAX_MS, VIDEO_RETRY_BASE_MS * (2 ** Math.min(retryCount - 1, 4)));
+      nextRetryWall = Math.max(nextRetryWall, wallMs() + wait);
+    };
+
+    /**
+     * 本轮放弃视频段（降级为普通卡片）：
+     * 保留已走进度（lead + 已播的媒体时间）作为新的墙钟起点，只补上剩余 holdMs 后结束本轮。
+     * 这样进度条既不会倒走、也不会瞬跳满；下一轮轮到这张卡时会重新尝试播放。
+     */
+    const dropRoundVideo = () => {
+      if (!(videoMs > 0) || roundVideoDegraded) return;
+      const now = wallMs();
+      const elapsedNow = Math.min(holdTotal, Math.min(now, holdLead) + Math.min(videoMs, lastMediaMs));
+      videoMs = 0;
+      roundVideoDegraded = true;
+      afterStartWall = 0;
+      holdTotal = elapsedNow + holdMs;
+      holdElapsed = elapsedNow;   // 墙钟轴平移到当前进度，未播的视频段不再计入
+      holdStart = 0;
+      for (const v of cardVideos(cards[stepIndex])) {
+        try { if (!v.paused) v.pause(); } catch (e) { /* 忽略 */ }
+      }
+    };
+
+    /** 当前卡片的视频本轮出问题（错源 / 播放被拒 / 断流）：视频段作废，本轮按普通卡片走完 */
+    const failRoundVideo = (idx) => {
+      if (!isPausing || idx !== stepIndex) return;
+      if (videoWait) {
+        videoWait = false;
+        videoWaitStart = 0;
+        holdTotal = holdMs + holdLead;
+        holdElapsed = Math.max(holdElapsed, holdLead);
+        holdStart = 0;
+        return;
+      }
+      if (idx !== armedIndex) return;
+      dropRoundVideo();
+    };
+
     /** metadata 到了：把视频时长补进本轮计时，同时解除「等待」冻结 */
     const resolveVideoDuration = (idx) => {
       if (!videoWait || stepIndex !== idx) return;
@@ -586,26 +697,45 @@ function initInstance(container) {
       if (!(ms > 0)) return;
       videoWait = false;
       videoWaitStart = 0;
+      videoMs = ms;
       holdTotal = holdMs + holdLead + ms;
       holdElapsed = Math.max(holdElapsed, holdLead);
       holdStart = 0;
+      resetVideoTracking();
     };
 
-    /** 某个视频的 play() 被拒：不再计入时长；若正因它等待 metadata 就当场了结 */
-    const onVideoBlocked = (idx) => {
-      if (!isPausing || stepIndex !== idx) return;
-      const ms = plannedVideoMs(cards[idx]);
-      if (videoWait) {
-        videoWait = false;
-        videoWaitStart = 0;
-        holdTotal = holdMs + holdLead + ms;
-        holdElapsed = Math.max(holdElapsed, holdLead);
-        holdStart = 0;
-        return;
+    /**
+     * 尝试让一个视频播起来（带错误分类，弱网可重试）
+     * - 永久失败：NotAllowedError（自动播放策略）/ NotSupportedError（源不支持）→ 拉黑 + 本轮降级
+     * - 瞬态失败：AbortError 等 → 不拉黑，排一次带退避的重试（视频仍停顿的话 tick 里也会再试）
+     * - 元素带着媒体错误（弱网断流）：先 load() 重新拉取（每轮最多 1 次）再播
+     */
+    const attemptPlay = (v, idx) => {
+      if (blockedVideos.has(v)) return;
+      if (v.error) {
+        if (reloadCount >= 1) {
+          blockedVideos.add(v);
+          failRoundVideo(idx);
+          return;
+        }
+        reloadCount += 1;
+        try { v.load(); } catch (e) { /* 忽略 */ }
       }
-      // 时长早已按它算过，现在把扣掉的时长从本轮总时长里减掉
-      const next = holdMs + holdLead + ms;
-      if (next < holdTotal) holdTotal = next;
+      let p;
+      try { p = v.play(); } catch (e) { scheduleRetry(); return; }
+      if (!p || typeof p.catch !== 'function') return;
+      // 成功不当场清退避：等 tickPausing 真正看到 currentTime 推进才算「开播」，
+      // 否则 play() 立即 resolve（但根本没出画面）时会被当成成功而不断重试
+      p.catch((err) => {
+        if (generation !== container._loopGeneration) return;
+        const name = err && err.name;
+        if (name === 'NotAllowedError' || name === 'NotSupportedError') {
+          blockedVideos.add(v);
+          failRoundVideo(idx);
+          return;
+        }
+        if (isPausing && idx === stepIndex && idx === armedIndex && !roundVideoDegraded) scheduleRetry();
+      });
     };
 
     /**
@@ -621,18 +751,13 @@ function initInstance(container) {
           if (!v.paused) v.pause();
           continue;
         }
-        if (!v.paused || blockedVideos.has(v)) continue;
+        if (roundVideoDegraded || blockedVideos.has(v)) continue;
+        if (!v.paused) continue;
         // 已经播到头了（或上一轮没复位干净）→ 从头来
         if (v.ended || (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - 0.05)) {
           try { v.currentTime = 0; } catch (e) { /* 忽略 */ }
         }
-        const p = v.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            blockedVideos.add(v);
-            onVideoBlocked(idx);
-          });
-        }
+        attemptPlay(v, idx);
       }
     };
 
@@ -648,13 +773,17 @@ function initInstance(container) {
      */
     const configureHold = (index, lead) => {
       holdLead = lead;
+      videoMs = 0;
+      roundVideoDegraded = false;
+      reloadCount = 0;
+      resetVideoTracking();
       videoWait = false;
       videoWaitStart = 0;
       holdTotal = holdMs;
       if (!isPausing || !autoScroll) return;
       if (!cardHasPlayableVideo(cards[index])) return;
       const ms = plannedVideoMs(cards[index]);
-      if (ms > 0) { holdTotal = holdMs + lead + ms; return; }
+      if (ms > 0) { videoMs = ms; holdTotal = holdMs + lead + ms; return; }
       holdTotal = holdMs + lead;
       videoWait = true;
     };
@@ -736,7 +865,12 @@ function initInstance(container) {
      * 计时不再等步进动画结束才重新开始：advance() 已经把当前项切到目标卡片并清零，
      * 这里照常累加 —— 进度条因此与滑入动画同步长，不再「迟钝」。
      * 但**切换动作**依然只能发生在 phase==='hold' 时：动画期间进度冲满就地等它落地。
-     * 视频卡片的时长还没拿到（videoWait）时也当作冻结：进度停在原地，等 metadata 到了再走。
+     *
+     * 视频卡片（videoMs > 0）的进度分三段：
+     *   lead（墙钟，滑入 MOVE_MS）→ 视频段（**媒体时间驱动**）→ holdMs（墙钟）
+     * 视频段跟着 video.currentTime 走：弱网没起播 / 缓冲卡住时进度条原地等，
+     * 同时做卡顿检测：到点重试 play()，长时间没进展则本轮降级为普通卡片。
+     * 时长还没拿到（videoWait）时整体冻结，等 metadata 到了再走。
      */
     const tickPausing = (ts) => {
       container._loopRaf = requestAnimationFrame(tickPausing);
@@ -756,7 +890,46 @@ function initInstance(container) {
         return;
       }
       if (!holdStart) holdStart = ts;
-      const p = holdTotal > 0 ? Math.min(1, (holdElapsed + (ts - holdStart)) / holdTotal) : 1;
+      const wall = holdElapsed + (ts - holdStart);
+
+      let elapsed = wall;   // 无视频（或本轮已降级）：纯墙钟，与旧行为一致
+      if (videoMs > 0) {
+        const media = mediaElapsedMs();
+        const progressed = media > lastMediaMs + 0.5;
+        if (media > lastMediaMs) lastMediaMs = media;   // 单调不减：loop 回绕也不倒退
+
+        if (lastMediaMs >= videoMs - 60) {
+          // 视频阶段走完 → 剩下 holdMs 按墙钟计
+          if (!afterStartWall) afterStartWall = wall;
+          elapsed = Math.min(wall, holdLead) + videoMs + Math.min(holdMs, Math.max(0, wall - afterStartWall));
+        } else if (progressed) {
+          // 媒体在推进：进度跟着媒体时间走，并清掉卡顿 / 退避状态
+          lastProgressWall = wall;
+          retryCount = 0;
+          nextRetryWall = 0;
+          elapsed = Math.min(wall, holdLead) + lastMediaMs;
+        } else {
+          elapsed = Math.min(wall, holdLead) + lastMediaMs;
+          // 卡顿检测只在落地之后（滑入那 520ms 不算卡顿）
+          if (armedIndex === stepIndex) {
+            if (lastProgressWall < 0) lastProgressWall = wall;
+            const stalled = wall - lastProgressWall;
+            if (stalled >= VIDEO_PLAY_GIVEUP_MS) {
+              // 弱网一直起不来：本轮降级（已走进度保留，再补 holdMs），下一轮再试
+              dropRoundVideo();
+              elapsed = holdElapsed;
+            } else if (stalled >= VIDEO_STALL_RETRY_MS && wall >= nextRetryWall) {
+              // 还停着就再叫一次 play()（比如上一次 play 被 AbortError 打断）
+              scheduleRetry();
+              for (const v of cardVideos(cards[stepIndex])) {
+                if (!blockedVideos.has(v) && v.paused) attemptPlay(v, stepIndex);
+              }
+            }
+          }
+        }
+      }
+
+      const p = holdTotal > 0 ? Math.min(1, elapsed / holdTotal) : 1;
       renderDots(p);
       if (p >= 1 && phase === 'hold') advance(true);   // 归零在 advance 里一并做掉
     };
@@ -785,8 +958,17 @@ function initInstance(container) {
     // 进度点：点其他点 → 立即切到该卡片；点当前（已展开的进度条）→ 重置进度
     dots.forEach((dot, i) => {
       dot.addEventListener('click', () => {
-        if (i === stepIndex) resetHold();
-        else jumpTo(i);
+        if (i === stepIndex) {
+          // 当前卡片重置：视频卡片把视频也拉回 0 重播，让媒体进度与进度条重新对齐
+          if (isPausing && videoMs > 0) {
+            resetVideosOf(i);
+            resetVideoTracking();
+            syncVideoPlayback();
+          }
+          resetHold();
+        } else {
+          jumpTo(i);
+        }
       });
     });
 
@@ -835,23 +1017,42 @@ function initInstance(container) {
       // 步进动画用 CSS transition 完成（时长与 MOVE_MS 一致）
       track.style.transition = moveTransition;
 
-      // 监听原始卡片里视频的时长就绪（只有「时长未知、正在等」时才起作用；带代号守卫）
-      const metaCleanups = [];
+      // 监听原始卡片里视频的事件（均带代号守卫，重建后旧监听自动失效）
+      const videoCleanups = [];
       cards.forEach((card, idx) => {
         for (const v of cardVideos(card)) {
           const onMeta = () => {
             if (generation !== container._loopGeneration) return;
             resolveVideoDuration(idx);
           };
+          // 数据到位但还停着（之前的 play 被拒绝 / 被打断）→ 立刻再试一次
+          const onCanPlay = () => {
+            if (generation !== container._loopGeneration) return;
+            if (!isPausing || frozen() || roundVideoDegraded) return;
+            if (idx !== stepIndex || idx !== armedIndex) return;
+            if (blockedVideos.has(v) || !v.paused) return;
+            attemptPlay(v, idx);
+          };
+          // 媒体出错（断流 / 坏源）：当前卡片的视频段本轮作废；下一轮回来再审错重载
+          const onError = () => {
+            if (generation !== container._loopGeneration) return;
+            failRoundVideo(idx);
+          };
           v.addEventListener('loadedmetadata', onMeta);
           v.addEventListener('durationchange', onMeta);
-          metaCleanups.push(() => {
+          v.addEventListener('canplay', onCanPlay);
+          v.addEventListener('canplaythrough', onCanPlay);
+          v.addEventListener('error', onError);
+          videoCleanups.push(() => {
             v.removeEventListener('loadedmetadata', onMeta);
             v.removeEventListener('durationchange', onMeta);
+            v.removeEventListener('canplay', onCanPlay);
+            v.removeEventListener('canplaythrough', onCanPlay);
+            v.removeEventListener('error', onError);
           });
         }
       });
-      container._loopMetaCleanup = () => metaCleanups.forEach((fn) => fn());
+      container._loopMetaCleanup = () => videoCleanups.forEach((fn) => fn());
 
       // 重建可能发生在视频播到一半时：先把全部原始视频复位回 0，再把当前卡片武装起来
       for (let i = 0; i < cards.length; i++) resetVideosOf(i);

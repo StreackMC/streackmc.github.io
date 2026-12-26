@@ -113,8 +113,11 @@
  *     · 卡片里可以直接放 <video>（仅 pausing 模式生效）：
  *         轮到这张卡片（滑入落地）时自动 play()，离开时 pause 并回到 0（显示 poster）；
  *         没轮到的卡片一律停在 poster，不会自己播（写了 autoplay 也会被摘掉）。
- *         这一轮的停留时长 = data-speed 的等待秒数 + 滑入 MOVE_MS + 视频时长
- *         （多个视频取最长；play() 被浏览器拒绝时不计入时长；时长读不到 2s 兜底）。
+ *         这一轮的停留时长 = data-speed 的等待秒数 + 滑入 MOVE_MS + 视频时长，但视频段的
+ *         进度条由视频真实播放进度（currentTime）驱动：弱网下没缓冲好 / 卡住时进度条停在
+ *         原地等，不会不等视频播完就把卡片切走；同时按退避自动重试 play()，
+ *         连续 6s 没有任何进展才本轮降级成普通卡片（下一轮回来再试）。
+ *         多个视频会一起播，时长取最长、进度取最靠前的那条；时长读不到 2s 兜底。
  *         建议视频自带 muted playsinline preload="auto"（静音才允许无交互自动播放）。
  *     · 例：<div class="loop-cards" data-type="pausing" data-speed="3"
  *              data-controller-type="progress" data-controller-pos="center-bottom">
