@@ -73,6 +73,7 @@
  *     loopCards  — 循环滚动卡片（需页面里有 .loop-cards 容器）
  *     counting   — 页脚运营计时器（**默认开启**，所有页面无需声明）
  *     fadein     - 滚动入场动画（给元素加 class="fadein"，支持方向 / 距离 / 时长 / 错峰）
+ *     bgm        - 自动页面背景音乐组件，Cookie 记忆是否启用。对首个 audio#page-bgm 元素生效
  *
  *   例：features="videoBg loopCards"；写数组亦可：features={['videoBg', 'loopCards']}
  *
@@ -163,6 +164,9 @@
  *   2. 修改 title 和页面内容
  *   3. 如需页面特定样式，新建 public/assets/app/page/new-page.css 并通过 head slot 引入
  *   4. 如需页面特定脚本，新建 public/assets/app/page/new-page.js 并通过 scripts slot 引入
+ *
+ * 部分语法糖：
+ *   * audio/video 元素支持使用 volumn 属性控制音量大小（0.0~1.0），但注意只会在页面加载时应用一次
  */
 import FrameworkLayout from '/src/layouts/FrameworkLayout.astro';
 ---

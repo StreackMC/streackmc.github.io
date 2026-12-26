@@ -7,29 +7,31 @@
    Reset & Base —— 基础重置与全局规则
    ============================================================ */
 :root {
-  --toolbar-padding-v: 1rem;
   /* 工具栏内容距离左侧距离 */
-  --toolbar-padding-h: .7rem;
+  --toolbar-padding-v: 1rem;
   /* 工具栏内容距离顶部距离 */
-  --toolbar-height: 2.2rem;
+  --toolbar-padding-h: .7rem;
   /* 工具栏高度 */
-  --toolbar-items-min-gap: 16px;
+  --toolbar-height: 2.2rem;
   /* 工具栏上面的控件间隔最小值 */
-  --toolbar-items-max-gap: 32px;
+  --toolbar-items-min-gap: 16px;
   /* 工具栏上面的控件间隔最大值 */
-  --min-width: 320px;
+  --toolbar-items-max-gap: 32px;
   /* 最小字号生效的视口宽度下限 */
-  --max-width: 1352px;
+  --min-width: 320px;
   /* 最大字号生效的视口宽度上限 */
-  --footer-font-basic-size: .9rem;
+  --max-width: 1352px;
   /* 尾注部分基准字号 */
-  --footer-note-font-size: .825rem;
+  --footer-font-basic-size: .9rem;
   /* 注释部分字号 */
+  --footer-note-font-size: .825rem;
+
   /* 以下为自动计算区域，无需修改 */
+
   --h: 100vh;
   --w: 100vw;
-  --h-clean: calc(var(--h) - var(--toolbar-height) - var(--toolbar-padding-h) - var(--toolbar-padding-h));
   /* 不计入工具栏的高度 */
+  --h-clean: calc(var(--h) - var(--toolbar-height) - var(--toolbar-padding-h) - var(--toolbar-padding-h));
 }
 
 @supports (height: 100dvh) {

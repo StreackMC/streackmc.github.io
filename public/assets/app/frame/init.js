@@ -5,6 +5,7 @@ import { bindCommandOn, executeCommand } from './commands.js';
 import { cacheToolbarSlots, initToolbar2Slots } from '../component/toolbar/toolbar.js';
 import { applyToolbarNavTemplates, scheduleToolbarBrandFit } from '../component/toolbar/toolbar-nav.js';
 import { applyRedirect, loadFeatures, readFeatures } from './page-config.js';
+import { clamp } from './utils.js';
 
 // ============================================================
 // 共享初始化（框架基础行为）
@@ -164,7 +165,18 @@ export async function initFramework() {
   flushInitCallbacks();
   console.log(`[streack-app/plugins] Framework Plugins Loaded!`);
 
-  // 13. 按页面声明加载可选组件（<streack features="…">，见 frame/page-config.js）
+  // 13. 媒体文件语法糖，映射音量大小
+  document.querySelectorAll('audio,video').forEach((mediaEle) => {
+    const volumeAttr = mediaEle.getAttribute('volume');
+    if (volumeAttr) {
+      const volume = clamp(parseFloat(volumeAttr), 0.0, 1.0);
+      if (!isNaN(volume)) {
+        mediaEle.volume = volume;
+      }
+    }
+  });
+
+  // 14. 按页面声明加载可选组件（<streack features="…">，见 frame/page-config.js）
   //     只为已声明的组件发起动态 import —— 未声明的组件不会下载。
   //     异步进行、不 await：不阻塞初始化收尾，组件自身就绪后再生效。
   loadFeatures(readFeatures());

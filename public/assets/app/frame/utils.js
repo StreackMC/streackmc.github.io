@@ -136,3 +136,30 @@ export function CopyText(text, opts = {}) {
   );
   return true;
 }
+
+/**
+ * 判断一个或一些数值是不是 NaN
+ * @param {number} v 要判断的数据
+ * @returns {number[]} NaN 数据的索引，都不是则为空
+ */
+export function isThoseNaN(...v) {
+  let result = [];
+  for (let i = 0; i < v.length; i++) {
+    if (Number.isNaN(v[i])) result.push(i);
+  }
+  return result;
+};
+
+/**
+ * 将输入钳制到一个范围里面
+ * @param {number} v 输入值
+ * @param {number} min 最小值，默认无限制
+ * @param {number} max 最大值，默认无限制
+ * @returns {number|NaN} 如果输入是 NaN 或者 min > max 时返回 NaN，其余返回钳制值。
+ */
+export function clamp(v, min, max) {
+  min = Number.isFinite(min) ? min : Number.NEGATIVE_INFINITY;
+  max = Number.isFinite(max) ? max : Number.POSITIVE_INFINITY;
+  if (isThoseNaN(v, min, max).length != 0 || min > max) return NaN;
+  return v < min ? min : v > max ? max : v;
+};
