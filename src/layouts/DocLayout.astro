@@ -130,10 +130,10 @@ const tocHtml = buildToc(headings);
   <div style="display: contents">
     <div class="content doc-content" slot="0">
       <article class="doc-article">
-        <div class="doc-body">
+        <div class="doc-body selectable">
           {heading && <h1 class="doc-heading">{heading}</h1>}
           {toc && tocHtml && (
-            <s-fold class="doc-toc" data-doc-toc folded="true" role="navigation" aria-label="目录">
+            <s-fold class="doc-toc unselectable" data-doc-toc folded="true" role="navigation" aria-label="目录">
               <div slot="trigger" class="doc-toc-head">
                 <span class="doc-toc-title">本文内容</span>
                 <svg class="doc-toc-chevron" viewBox="0 -960 960 960" aria-hidden="true">
