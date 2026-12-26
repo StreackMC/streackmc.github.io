@@ -78,7 +78,7 @@ async function loadSearchSuggestions() {
       renderSuggestions(filterSuggestions(searchInput.value.trim()));
     }
   } catch (err) {
-    console.warn('[search] 搜索建议加载失败:', err);
+    console.warn('[streack-app/plugins.search] 搜索建议加载失败:', err);
   }
 }
 
@@ -364,7 +364,7 @@ function initSearchUI() {
 
   // 安全检查：搜索 DOM 元素必须全部存在
   if (!searchBtn || !searchInput || !searchSuggestions) {
-    console.warn('[search] 搜索 DOM 元素未就绪，跳过初始化：btn/input/suggestion=', searchBtn, searchInput, searchSuggestions);
+    console.warn('[streack-app/plugins.search] 搜索 DOM 元素未就绪，跳过初始化：btn/input/suggestion=', searchBtn, searchInput, searchSuggestions);
     return;
   }
 

@@ -103,7 +103,7 @@ export const toolbarPresets = new Map([
 export function registerToolbarPreset(name, templateLike, opts = {}) {
   if (!name) return false;
   if (toolbarPresets.has(name) && !opts.overwrite) {
-    console.warn(`[toolbar-set] 预设 ${name} 已存在，未覆盖（如需覆盖请传 { overwrite: true }）`);
+    console.warn(`[streack-app/toolbar.preset] 预设 ${name} 已存在，未覆盖（如需覆盖请传 { overwrite: true }）`);
     return false;
   }
   toolbarPresets.set(name, templateLike || {});
@@ -118,7 +118,7 @@ export function registerToolbarPreset(name, templateLike, opts = {}) {
 export function getToolbarPreset(name) {
   if (!name) return undefined;
   if (typeof toolbarPresets.get !== 'function') {
-    console.warn('[toolbar-set] 预设表不是 Maplike（缺少 get）');
+    console.warn('[streack-app/toolbar.preset] 预设表不是 Maplike（缺少 get）');
     return undefined;
   }
   return toolbarPresets.get(name);

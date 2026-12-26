@@ -25,11 +25,11 @@ export function parseReplaceset(raw) {
   try {
     obj = JSON.parse(raw);
   } catch (e) {
-    console.warn('[toolbar-set] replaceset 不是合法 JSON，已忽略：', raw, e);
+    console.warn('[streack-app/toolbar.preset] replaceset 不是合法 JSON，已忽略：', raw, e);
     return map;
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    console.warn('[toolbar-set] replaceset 需为 JSON 对象，已忽略：', raw);
+    console.warn('[streack-app/toolbar.preset] replaceset 需为 JSON 对象，已忽略：', raw);
     return map;
   }
   for (const [k, v] of Object.entries(obj)) map.set(k, v);
@@ -220,7 +220,7 @@ export function applyToolbarNavTemplates() {
     const replaceset = parseReplaceset(tmpl.getAttribute('replaceset'));
     const preset = setName ? getToolbarPreset(setName) : undefined;
     if (setName && !preset) {
-      console.warn(`[toolbar-set] 未找到名为「${setName}」的预设，已忽略（可用预设：`
+      console.warn(`[streack-app/toolbar.preset] 未找到名为「${setName}」的预设，已忽略（可用预设：`
         + `${Array.from(toolbarPresets.keys()).join(', ') || '（空）'}）`);
     }
 

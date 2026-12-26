@@ -92,7 +92,7 @@ export async function initFramework() {
       document.head.appendChild(style);
     }
   } catch (error) {
-    console.error('[streack-app/embedding] 无法查询 URL 参数：', error);
+    console.error('[streack-app/main.framework.embedding] 无法查询 URL 参数：', error);
   }
 
   // 6. 声明式命令绑定：将 data-cmd 属性转换为点击事件

@@ -64,7 +64,7 @@ export function executeCommand(type, param, event) {
       } catch (popurlErr) {
         // 不支持或发生意外自动fall through到普通URL处理
         // 此处仅记录即可
-        console.warn('[streack-app.cmd/popurl] POPURL 命令发生回退：无法处理 POPURL 命令 ', [t, param], ' ，因为：', popurlErr);
+        console.warn('[streack-app/cmd.popurl] POPURL 命令发生回退：无法处理 POPURL 命令 ', [t, param], ' ，因为：', popurlErr);
       }
 
     case 'url':
@@ -89,7 +89,7 @@ export function executeCommand(type, param, event) {
       const notesRoot = document.getElementById('notes');
       const notesComments = notesRoot ? notesRoot.querySelectorAll('li') : null;
       if (!notesRoot || !notesComments) {
-        console.error('[streack-app.cmd/note] 页面不存在注释区域');
+        console.error('[streack-app/cmd.note] 页面不存在注释区域');
         msg('页面中未定义注释区域', '好', true);
         break;
       }
@@ -100,7 +100,7 @@ export function executeCommand(type, param, event) {
           block: 'center',
         });
       } catch (error) {
-        console.warn('[streack-app.cmd/note] 无法滚动目标注释', param, '至视口：', error);
+        console.warn('[streack-app/cmd.note] 无法滚动目标注释', param, '至视口：', error);
         msg('无法查找目标注释：' + error.message, '好', true);
       }
       break;
@@ -124,7 +124,7 @@ export function executeCommand(type, param, event) {
           block: 'center',
         });
       } catch (error) {
-        console.warn('[streack-app.cmd/slot] 无法滚动目标元素', param, '至视口：', error);
+        console.warn('[streack-app/cmd.slot] 无法滚动目标元素', param, '至视口：', error);
         msg('无法找到目标位置', '好', true);
       }
       break;

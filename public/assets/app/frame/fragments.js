@@ -20,7 +20,7 @@ export const DEFAULT_FRAGMENTS = {};
 export async function loadFragment(mountId, url) {
   const mount = document.getElementById(mountId);
   if (!mount) {
-    console.warn(`[framework] 挂载点 #${mountId} 不存在，跳过`);
+    console.warn(`[streack-app/main.framework] 挂载点 #${mountId} 不存在，跳过`);
     return;
   }
   try {
@@ -30,6 +30,6 @@ export async function loadFragment(mountId, url) {
     mount.insertAdjacentHTML('afterend', html);// 注入到挂载点之后
     mount.remove();// 移除挂载点自身
   } catch (err) {
-    console.error(`[framework] 加载片段 ${url} 失败:`, err);
+    console.error(`[streack-app/main.framework] 加载片段 ${url} 失败:`, err);
   }
 }

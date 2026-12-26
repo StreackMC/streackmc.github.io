@@ -230,7 +230,7 @@ function stylesReady() {
     link.href = STYLE_HREF;
     link.addEventListener('load', () => resolve(), { once: true });
     link.addEventListener('error', () => {
-      console.warn('[fadein] 组件样式加载失败，元素将保持可见：', STYLE_HREF);
+      console.warn('[streack-app/plugins.fadein] 组件样式加载失败，元素将保持可见：', STYLE_HREF);
       resolve();
     }, { once: true });
     document.head.appendChild(link);
@@ -258,7 +258,7 @@ export function initFadein() {
     stylesReady(),
     (document.fonts && document.fonts.ready) || Promise.resolve(),
   ]).then(() => initAll()).catch((e) => {
-    console.error('[fadein] 初始化失败：', e);
+    console.error('[streack-app/plugins.fadein] 初始化失败：', e);
   });
 }
 

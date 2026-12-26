@@ -29,6 +29,7 @@ export const featureRegistry = new Map([
   ['loopCards', { module: '../component/loop-cards.js', init: 'initLoopCards' }],
   ['counting', { module: '../component/counting.js', init: 'initCounting' }],
   ['fadein', { module: '../component/fadein.js', init: 'initFadein' }],
+  ['bgm', { module: '../component/bgm.js', init: 'initBgm' }],
 ]);
 
 /**
@@ -67,7 +68,7 @@ export async function loadFeatures(names = readFeatures()) {
     const entry = featureRegistry.get(name);
     if (!entry) {
       console.warn(
-        `[page-config] 未知组件「${name}」，已跳过（可用：${Array.from(featureRegistry.keys()).join(', ')}）`,
+        `[streack-app/main.page-config] 未知组件「${name}」，已跳过（可用：${Array.from(featureRegistry.keys()).join(', ')}）`,
       );
       continue;
     }
@@ -75,13 +76,13 @@ export async function loadFeatures(names = readFeatures()) {
       const mod = await import(entry.module);
       const init = mod[entry.init];
       if (typeof init !== 'function') {
-        console.warn(`[page-config] 组件「${name}」未导出 ${entry.init}()，已跳过`);
+        console.warn(`[streack-app/main.page-config] 组件「${name}」未导出 ${entry.init}()，已跳过`);
         continue;
       }
       init();
       loaded.push(name);
     } catch (e) {
-      console.error(`[page-config] 组件「${name}」加载失败：`, e);
+      console.error(`[streack-app/main.page-config] 组件「${name}」加载失败：`, e);
     }
   }
   return loaded;
@@ -103,7 +104,7 @@ export function applyRedirect() {
     window.location.replace(redirect);
     return true;
   } catch (e) {
-    console.error('[page-config] redirect 跳转失败：', e);
+    console.error('[streack-app/main.page-config] redirect 跳转失败：', e);
     return false;
   }
 }

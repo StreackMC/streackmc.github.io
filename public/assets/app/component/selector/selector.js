@@ -377,7 +377,7 @@ function scanAndInit() {
     if (!configScript) {
       configScript = document.getElementById('selector-config');
       if (!configScript) {
-        console.warn('[Selector] No config found for', root);
+        console.warn('[streack-app/plugins.selector] No config found for', root);
         return;
       }
     }
@@ -386,7 +386,7 @@ function scanAndInit() {
     try {
       config = JSON.parse(configScript.textContent);
     } catch (e) {
-      console.warn('[Selector] Failed to parse config:', e);
+      console.warn('[streack-app/plugins.selector] Failed to parse config:', e);
       return;
     }
 
@@ -395,7 +395,7 @@ function scanAndInit() {
     /* 配置已载入内存，移除 DOM 中的原始数据脚本 */
     configScript.remove();
 
-    console.log('[selector] 成功初始化:', root);
+    console.log('[streack-app/plugins.selector] 成功初始化:', root);
   });
 
   /* 所有实例初始化完成后，应用 URL 参数 */

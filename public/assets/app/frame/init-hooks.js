@@ -27,6 +27,6 @@ export function flushInitCallbacks() {
   _initDone = true;
   let cb;
   while ((cb = _initCallbacks.shift())) {
-    try { cb(); } catch (e) { console.error('[framework] 初始化回调出错:', e); }
+    try { cb(); } catch (e) { console.error('[streack-app/main.framework] 初始化回调出错:', e); }
   }
 }

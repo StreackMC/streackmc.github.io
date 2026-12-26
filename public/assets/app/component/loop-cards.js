@@ -170,7 +170,7 @@ function stylesReady() {
     link.href = STYLE_HREF;
     link.addEventListener('load', () => resolve(), { once: true });
     link.addEventListener('error', () => {
-      console.warn('[loop-cards] 组件样式加载失败，将以裸 DOM 继续：', STYLE_HREF);
+      console.warn('[streack-app/plugins.loop-cards] 组件样式加载失败，将以裸 DOM 继续：', STYLE_HREF);
       resolve();
     }, { once: true });
     document.head.appendChild(link);

@@ -136,7 +136,7 @@ export async function initToolbar2Slots() {
   if (Minialized()) {
     // 发现参数，隐藏
     DOM.toolbar.root.style.display = 'none';
-    console.log('[streack-app/plugins.toolbar] Toolbar is hidden by the Minialize flag.');
+    console.log('[streack-app/toolbar] Toolbar is hidden by the Minialize flag.');
     // 重写安全区值
     const styleEle = document.createElement('style');
     styleEle.textContent = `
