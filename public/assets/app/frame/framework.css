@@ -59,12 +59,19 @@ body {
 }
 
 a {
-  text-decoration: underline dotted;
-  transition: color 200ms, text-decoration 200ms;
   cursor: pointer;
+  /* color: var(--s-color-primary, #00687b); */
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+  transition:
+    color 200ms ease-in,
+    text-decoration 200ms ease-in,
+    opacity 200ms ease-in;
 }
 
 a:hover {
+  opacity: .72;
   color: var(--s-color-primary, #00687b);
   text-decoration: underline;
 }

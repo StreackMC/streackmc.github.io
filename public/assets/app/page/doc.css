@@ -88,16 +88,6 @@
   margin: 0.95rem 0;
 }
 
-/* === 链接 === */
-.doc-content .doc-body a {
-  color: var(--doc-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
-  transition: opacity 200ms;
-}
-.doc-content .doc-body a:hover { opacity: .72; }
-
 /* === 强调 === */
 .doc-content .doc-body strong { font-weight: var(--fw); --fw: 530; }
 .doc-content .doc-body em { font-style: italic; }
