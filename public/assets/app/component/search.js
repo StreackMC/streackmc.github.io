@@ -100,7 +100,8 @@ function filterSuggestions(query = '') {
 
   // 检查固定搜索结果配置，若匹配则直接返回覆盖结果
   for (const fixed of fixedSearchResult) {
-    if (fixed.reg.some((r) => r.test(query))) {
+    // 注意：带 g 标志的正则 test() 会推进 lastIndex，重排再次匹配时会从上次位置继续而失配，这里每次重置
+    if (fixed.reg.some((r) => { r.lastIndex = 0; return r.test(query); })) {
       return { matches: fixed.overwrite.slice(), allow_external_search: !!fixed?.allow_external_search };
     }
   }
