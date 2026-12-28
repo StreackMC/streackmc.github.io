@@ -2,7 +2,8 @@
  * pages.js — 扫描构建产物，提取「人类可读」的页面正文
  *
  * 只处理构建产物（dist/）下的 `.html` 页面：
- *   · 自动跳过 `assets/` 等非页面目录、404 页面，以及可见正文过短的纯跳转/空壳页
+ *   · 自动跳过 node_modules 等非站点目录、404 页面，以及可见正文过短的纯跳转/空壳页
+ *   · 不跳过 `assets/`：归档文档（如 `/assets/archived/doc/**`）也在此目录下，是否纳入交给名单控制
  *   · 正文提取时会剔除脚本、样式、工具栏、页脚等与页面主题无关的样板内容
  */
 
@@ -15,7 +16,7 @@ import { parse } from 'node-html-parser';
 export const MIN_TEXT_LENGTH = 40;
 
 /** 扫描时直接跳过的目录名 */
-const SKIP_DIRS = new Set(['assets', 'node_modules', '.git', '.astro']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '.astro']);
 
 /**
  * 构建产物路径 → 网站路径。

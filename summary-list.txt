@@ -11,8 +11,14 @@
 # · 只写排除项（没有纳入项）时，基准是「全部可读页面」，即「除了这些，其余都总结」
 # · 本文件为空（或全部被注释）时不做过滤，照旧处理全部可读页面
 # · 命令行 `node summary.js --only "doc/**,!doc/event/**"` 可临时覆盖本名单
+#
+# 当前策略：仅排除（基准 = 全部可读页面）
+#  · /assets/archived/doc/** 保留纳入；其余 archived 子目录（policy、website）排除
+#    （新增其他 archived 子目录时需在此补一行排除）
+#  · /_md/** 为 Markdown 语法说明等内部文档页，排除
+#  · /h5event/-100_110010001/** 为占位/示例页，排除
 
-/doc
-!/doc/_md
-/about
-/minecraft
+!/assets/archived/policy
+!/assets/archived/website
+!/_md
+!/h5event/-100_110010001
