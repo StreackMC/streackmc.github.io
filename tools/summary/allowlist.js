@@ -123,7 +123,7 @@ export function loadAllowList({ listPath, only = [] }) {
     const bucket = entry.negated ? exclude : include;
     if (!bucket.includes(pattern)) bucket.push(pattern);
   }
-  return { include, exclude, fromCli, source: fromCli ? '--only' : 'summary-list.txt' };
+  return { include, exclude, fromCli, source: fromCli ? '--only' : '.summaryignore' };
 }
 
 /**

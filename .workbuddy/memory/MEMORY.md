@@ -47,7 +47,7 @@
 - 改插件后必须 `rm -rf .astro node_modules/.astro node_modules/.vite` 再 build；标题 id 需插件自生成；模板内容用 raw 字符串节点；模板区注释写 `{/* */}`。
 
 ## 搜索 / Sitemap
-- `summary.js` 扫 dist HTML 生成 `search-suggestion.json`（需先 build）；名单 `summary-list.txt` 按网站路径匹配，`!` 排除。
+- `summary.js` 扫 dist HTML 生成 `search-suggestion.json`（需先 build）；名单 `.summaryignore` 按网站路径匹配，`!` 排除。
 - sitemap 分片，customPages 扫 public/ 下 HTML，排除 includes 与 archived。
 
 ## 构建
