@@ -15,7 +15,7 @@ nav-preset: document
 
 ## 服务的开启与关闭
 
-**在开启「Neonaic 游群互联」之前，务必请你阅读并同意[《栈流Streack“Neonaic 游群互联”功能隐私政策补充条款》$](/about/legal/?selector=legal%3A%E9%9A%90%E7%A7%81%E6%94%BF%E7%AD%96.%E2%80%9C%E6%BE%AA%E5%A5%88Neonai%E2%80%9D%E4%BA%92%E5%8A%A8%E6%9C%8D%E5%8A%A1.Neonaic+%E6%B8%B8%E7%BE%A4%E4%BA%92%E8%81%94%E6%9C%8D%E5%8A%A1)。**
+**在开启「Neonaic 游群互联」之前，请你务必阅读并同意[《栈流Streack“Neonaic 游群互联”功能隐私政策补充条款》$](/about/legal/?selector=legal%3A%E9%9A%90%E7%A7%81%E6%94%BF%E7%AD%96.%E2%80%9C%E6%BE%AA%E5%A5%88Neonai%E2%80%9D%E4%BA%92%E5%8A%A8%E6%9C%8D%E5%8A%A1.Neonaic+%E6%B8%B8%E7%BE%A4%E4%BA%92%E8%81%94%E6%9C%8D%E5%8A%A1)。**
 
 ### Minecraft
 
