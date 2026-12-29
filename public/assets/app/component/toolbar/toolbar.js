@@ -185,3 +185,13 @@ export async function initToolbar2Slots() {
     tmpl.remove();
   });
 }
+
+/** 注册滚动条宽度监听 */
+export function registerScrollbarWidthListener() {
+  function resizeScorllBarWidth() {
+    const scrollbarWidth = DOM.main.offsetWidth - DOM.main.clientWidth;
+    DOM?.toolbar?.root?.style?.setProperty?.('--page-scrollbar-width', `${scrollbarWidth}px`);
+  }
+  window.addEventListener('resize', resizeScorllBarWidth);
+  resizeScorllBarWidth();
+}

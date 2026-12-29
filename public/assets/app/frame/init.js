@@ -2,7 +2,7 @@ import { DOM, refreshToolbarDOM } from './dom.js';
 import { DEFAULT_FRAGMENTS, loadFragment } from './fragments.js';
 import { flushInitCallbacks } from './init-hooks.js';
 import { bindCommandOn, executeCommand } from './commands.js';
-import { cacheToolbarSlots, initToolbar2Slots } from '../component/toolbar/toolbar.js';
+import { cacheToolbarSlots, initToolbar2Slots, registerScrollbarWidthListener } from '../component/toolbar/toolbar.js';
 import { applyToolbarNavTemplates, scheduleToolbarBrandFit } from '../component/toolbar/toolbar-nav.js';
 import { applyRedirect, loadFeatures, readFeatures } from './page-config.js';
 import { clamp } from './utils.js';
@@ -116,6 +116,9 @@ export async function initFramework() {
 
   // 10. 锁定 body 滚动（页面滚动统一由容器管理）
   document.body.addEventListener('scroll', () => { document.body.scrollTop = 0; document.body.scrollLeft = 0; });
+
+  // 同时注册滚动条宽度监听，让 toolbar 避让
+  registerScrollbarWidthListener();
 
   // 11. 动态绑定正文注释的跳转链接（正文 ↔ 脚注双向关联）
   // 初始化完成后由 flushInitCallbacks 通知页面模块

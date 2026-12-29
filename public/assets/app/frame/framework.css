@@ -46,6 +46,18 @@
   }
 }
 
+@supports (height: 100svh) {
+  :root {
+    --h: 100svh;
+  }
+}
+
+@supports (width: 100svw) {
+  :root {
+    --w: 100svw;
+  }
+}
+
 html,
 body {
   height: 100%;
@@ -143,16 +155,18 @@ s-page[dark] .bg-filter {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #6b7280aa transparent;
+  /* scrollbar-color: #6b7280aa inherit; */
 }
 
 .main::-webkit-scrollbar {
   width: 6px;
-  z-index: 90;
+  z-index: 120;
 }
 
 .main::-webkit-scrollbar-track {
   background: transparent;
+  border-left: 1px solid var(--s-color-outline, #e0e0e0);
+  padding: 0 2px;
 }
 
 .main::-webkit-scrollbar-thumb {
