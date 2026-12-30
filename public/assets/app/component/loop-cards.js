@@ -80,8 +80,8 @@
  *         （保留已走进度、补完剩余等待时长），下一轮轮回来重新尝试
  *       - 视频时长未知（metadata 未到）时先冻结进度等 loadedmetadata，2s 超时兜底；
  *         时长以 video.duration 为准，不依赖 'ended' 事件（写了 loop 也照样一轮切走）
- *       - 只播中间一圈的原始卡片；克隆件里的 <video> 去掉了 autoplay（不改写 preload，
- *         沿用页面自己的设置），永远不主动播放
+ *       - 只播中间一圈的原始卡片；克隆件里的 <video> 去掉了 autoplay 并降为 preload=metadata，
+ *         永远只显示 poster（同一段视频不会被加载 / 解码三份）
  *       - 卡片里多个 <video> 会一起播，时长取其中最长的那个，进度取最靠前的那条
  *       - 连续滚动模式（continuous）没有「当前卡片」概念，不接管视频
  *       - 内容不足一屏（不轮播）时，停顿模式下卡片里的视频直接播放
@@ -146,10 +146,9 @@ function cloneCard(card, isPausing) {
     node.querySelectorAll('video').forEach((v) => {
       v.removeAttribute('autoplay');
       v.autoplay = false;
-      // 保留 <source> + poster：视频元素的固有尺寸来自元数据 / poster，
+      // 保留 <source> + poster 只降预载：视频元素的固有尺寸来自元数据 / poster，
       // 删掉源会让克隆件塌成默认的 300×150，跟原始卡片对不上就露馅了
-      // 不改写 preload：沿用页面作者在 <video> 上自己写的值
-      // if (v.preload !== 'none') v.preload = 'metadata';
+      if (v.preload !== 'none') v.preload = 'metadata';
     });
   }
   return node;
@@ -364,7 +363,7 @@ function initInstance(container) {
   if (cards.length === 0) return;
 
   // 停顿模式接管卡片里的视频：不让它自己播（由「轮到自己」决定）、内联播放（避免移动端被
-  // 系统播放器接管）；不改写 preload，沿用页面作者自己的设置
+  // 系统播放器接管）、预载至少到 metadata（方便提前拿到时长给进度条计时用）
   if (isPausing) {
     for (const card of cards) {
       for (const v of card.querySelectorAll('video')) {
@@ -372,7 +371,7 @@ function initInstance(container) {
         v.autoplay = false;
         v.playsInline = true;
         if (!v.hasAttribute('playsinline')) v.setAttribute('playsinline', '');
-        // if (v.preload === 'none') v.preload = 'metadata';
+        if (v.preload === 'none') v.preload = 'metadata';
         try { v.pause(); } catch (e) { /* 忽略已卸载等异常 */ }
       }
     }
@@ -586,8 +585,7 @@ function initInstance(container) {
     // 仅停顿模式接管卡片里的视频。规则：
     //   1. 只有「轮到」的那张卡才播 —— 落地（步进动画结束、normalize 归位）之后才开始 play()；
     //      离开时 pause + 回到 0，于是又回到 poster
-    //   2. 只播中间一圈的**原始卡片**：克隆件里的 <video> 去掉了 autoplay 且永不主动播
-    //      （不改写 preload，沿用页面自己的设置），
+    //   2. 只播中间一圈的**原始卡片**：克隆件里的 <video> 被降成 preload=metadata 且不自动播，
     //      永远只显示 poster（同一段视频不会被加载 / 解码三份）。每一步落地后 normalize()
     //      都会把视口对齐回原始副本，所以画面顺序里临时出现的克隆件换成原始件是无缝的
     //   3. 停留时长 = holdLead（滑入）+ 视频时长 + holdMs（见 configureHold）；但**视频那一段的
