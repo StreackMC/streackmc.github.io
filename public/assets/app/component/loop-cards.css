@@ -24,6 +24,20 @@
   z-index: 1;
 }
 
+/* 直接作为 .content 的子元素时，框架的 `.content:not([nosugar])>*` 糖衣
+   （position:absolute + width:fit-content + align-items:var(--a)）会压过上面的
+   `.loop-cards`（0,2,0 > 0,1,0）：宿主被按内容撑成多倍宽并绝对定位居中，
+   轨道与控制器整条偏离视口，表现为「轨道消失」。这里以更高优先级恢复组件宿主布局。 */
+.content:not([nosugar])>.loop-cards {
+  position: relative;
+  width: 100%;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  align-items: stretch;
+}
+
 /* --- 视口：负责裁剪；指针事件穿透（卡片不拦截点击） --- */
 .loop-cards-viewport {
   width: 100%;
@@ -48,8 +62,11 @@
   flex-direction: column;
 }
 
-/* --- 卡片 --- */
-.loop-cards-track>div {
+/* --- 卡片 ---
+   用 `>*` 而非 `>div`：卡片可以是任意元素（如 Sober 的 <s-card>）。
+   尤其是 flex-shrink:0 —— 若卡片是自定义元素，没有它会被默认的 flex-shrink:1
+   压到视口内，导致轨道 scrollWidth 不大于视口，被误判成「内容不足一屏」而静止。 */
+.loop-cards-track>* {
   flex-shrink: 0;
   padding: 0.8rem 1.6rem;
   margin-left: 1.5rem;
@@ -63,8 +80,8 @@
 }
 
 /* 垂直轮播：卡片改为整宽、纵向排列 */
-.loop-cards[data-orientation="vertical"] .loop-cards-track>div,
-.loop-cards[data-orientation="reverted-vertical"] .loop-cards-track>div {
+.loop-cards[data-orientation="vertical"] .loop-cards-track>*,
+.loop-cards[data-orientation="reverted-vertical"] .loop-cards-track>* {
   margin-left: 0;
   margin-top: 1rem;
   width: 100%;
@@ -73,8 +90,8 @@
   box-sizing: border-box;
 }
 
-.loop-cards-track>div,
-.loop-cards-track>div * {
+.loop-cards-track>*,
+.loop-cards-track>* * {
   white-space: normal;
   word-wrap: break-word;
   word-break: break-word;
