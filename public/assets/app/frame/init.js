@@ -3,7 +3,7 @@ import { DEFAULT_FRAGMENTS, loadFragment } from './fragments.js';
 import { flushInitCallbacks } from './init-hooks.js';
 import { bindCommandOn, executeCommand } from './commands.js';
 import { cacheToolbarSlots, initToolbar2Slots, registerScrollbarWidthListener } from '../component/toolbar/toolbar.js';
-import { applyToolbarNavTemplates, scheduleToolbarBrandFit } from '../component/toolbar/toolbar-nav.js';
+import { applyToolbarNavTemplates, observeToolbarBrandFit, scheduleToolbarBrandFit } from '../component/toolbar/toolbar-nav.js';
 import { applyRedirect, loadFeatures, readFeatures } from './page-config.js';
 import { clamp } from './utils.js';
 
@@ -53,11 +53,8 @@ export async function initFramework() {
         document.fonts.ready.then(scheduleToolbarBrandFit);
       }
     } catch (e) { /* 忽略：字体 API 不可用 */ }
-    const row = document.getElementById('toolbar1');
-    if (row && typeof ResizeObserver === 'function' && !row._brandFitObserved) {
-      row._brandFitObserved = true;
-      new ResizeObserver(scheduleToolbarBrandFit).observe(row);
-    }
+    // #toolbar1 尺寸、子节点增删（后注入按钮）、子元素自身尺寸变化都会重新适配
+    observeToolbarBrandFit();
     scheduleToolbarBrandFit();
   }
   // 4a-2. 若导航插槽无内容，隐藏移动端折叠菜单按钮（无项可展开）

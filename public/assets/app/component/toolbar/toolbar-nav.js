@@ -67,6 +67,7 @@ export function setToolbarLoc(text) {
   el.textContent = !t.trim() ? '' : /^[·・|｜/]/.test(t.trim()) ? t.trimEnd() : ' · ' + t;
   // 用 rAF 调度而非同步调用：此时 s-tooltip（搜索/汉堡按钮）可能尚未完成内部渲染，
   // 同步测量其 getBoundingClientRect().width 会得 0，导致可用宽度被高估、降级判断不足
+  observeToolbarBrandFit();
   scheduleToolbarBrandFit();
 }
 
@@ -105,6 +106,44 @@ export function scheduleToolbarBrandFit() {
     _brandFitRaf = null;
     fitToolbarBrand();
   });
+}
+
+/** 已经挂上监听监听器的 #toolbar1（幂等防重复挂） */
+let _brandFitWatchedRow = null;
+
+/**
+ * 监听所有会改变品牌可用宽度的来源，自动重新适配：
+ *   · #toolbar1 自身尺寸 → ResizeObserver（窗口缩放、字体加载）
+ *   · #toolbar1 子节点增删 → MutationObserver（页面 / 组件后注入按钮，如 bgm 音量按钮）
+ *   · 各非品牌子元素自身尺寸 → ResizeObserver（s-tooltip 等自定义元素异步渲染才出宽度）
+ *
+ * 注意：ResizeObserver 观测的是 #toolbar1 自身的盒子，而它宽、高都固定，
+ * 后注入一个子元素不会改变它自己的尺寸 → 只靠它收不到通知，必须额外观测子节点增删。
+ * 也不观测 #toolbar-brand：fitToolbarBrand 会切换它的 display，观测它会自激循环。
+ */
+export function observeToolbarBrandFit() {
+  const row = document.getElementById('toolbar1');
+  if (!row || typeof ResizeObserver !== 'function') return;
+  if (_brandFitWatchedRow === row) return;
+  _brandFitWatchedRow = row;
+
+  new ResizeObserver(scheduleToolbarBrandFit).observe(row);
+
+  const childObs = new ResizeObserver(scheduleToolbarBrandFit);
+  const brand = document.getElementById('toolbar-brand');
+  const syncChildren = () => {
+    Array.from(row.children).forEach((child) => {
+      if (child === brand) return;
+      childObs.observe(child); // 已观测过的再 observe 为 no-op
+    });
+  };
+
+  new MutationObserver(() => {
+    syncChildren();
+    scheduleToolbarBrandFit();
+  }).observe(row, { childList: true });
+
+  syncChildren();
 }
 
 /**
