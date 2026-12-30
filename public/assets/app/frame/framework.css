@@ -433,7 +433,7 @@ sup[data-note] a {
   overflow: hidden;
 }
 
-.content>* {
+.content:not([nosugar])>* {
   width: fit-content;
   position: absolute;
   margin-top: 0;

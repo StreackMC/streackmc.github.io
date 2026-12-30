@@ -1,0 +1,224 @@
+/* ============================================================
+   UUID 生成器 · 页面样式
+   标记见 src/pages/webtool/uuid.astro，逻辑见 uuid_generator.js
+   ============================================================ */
+
+/* 正文容器：覆盖框架默认的固定高度/居中，改为纵向页面流 */
+.contents .content.uuid-content {
+  height: auto;
+  min-height: calc(var(--h) - var(--toolbar-height) - 2 * var(--toolbar-padding-h));
+  padding-top: var(--safezone, 0px);
+  padding-bottom: 3rem;
+  overflow: visible;
+}
+
+.uuid-page {
+  width: min(1200px, 94%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  text-align: left;
+  color: var(--s-color-on-surface, #191c1d);
+}
+
+/* 桌面端左右布局：配置在左、结果在右；窄屏回退为上下排列 */
+.uuid-workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.uuid-conf,
+.uuid-result {
+  min-width: 0;
+}
+
+.uuid-title {
+  margin: 2.5rem auto .25rem;
+}
+
+/* 卡片：沿用站点 outlined 卡片，叠一层毛玻璃 */
+.main-card {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  background-color: color-mix(in srgb, var(--s-color-surface, #fbfcfe) 78%, transparent);
+  backdrop-filter: blur(10px) saturate(1.5);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  overflow: visible;
+}
+
+s-page[dark] .main-card {
+  background-color: color-mix(in srgb, var(--s-color-surface-container-high, #2a2d2e) 80%, transparent);
+  border-color: color-mix(in srgb, var(--s-color-outline-variant, #8f989b) 60%, transparent);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+}
+
+/* 表单字段 */
+.uuid-field {
+  margin-bottom: 1rem;
+}
+
+.uuid-field > s-picker,
+.uuid-field > s-text-field,
+.uuid-v35-fields > s-text-field {
+  width: 100%;
+  max-width: 100%;
+}
+
+.uuid-v35-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#howmany-uuid-notice {
+  color: var(--s-color-error, #ba1a1a);
+  font-size: .78rem;
+  line-height: 1.4;
+}
+
+/* 选项与操作按钮 */
+.uuid-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1.25rem;
+  margin-bottom: .75rem;
+}
+
+.uuid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.uuid-actions s-tooltip,
+.uuid-options s-tooltip {
+  display: inline-flex;
+}
+
+.uuid-actions s-button {
+  margin: 0;
+}
+
+#actionBtn-spawn-loading {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* 结果区：Ace 编辑器容器（按可见行虚拟化渲染，不再为每一行创建 DOM） */
+.main-card.uuid-result {
+  display: flex;
+  flex-direction: column;
+}
+
+.result-editor {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  border: 1px solid var(--s-color-outline-variant, #bfc8cb);
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--s-color-surface-container-low, #f0f2f1);
+  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", "Liberation Mono", monospace;
+}
+
+.result-editor.result-editor--fallback {
+  padding: 1rem;
+  color: var(--s-color-on-surface-variant, #70797c);
+  font-size: .875rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* Ace 外观：与站点卡片风格、配色保持一致 */
+.result-editor.ace_editor {
+  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", "Liberation Mono", monospace;
+  background-color: transparent;
+  color: var(--s-color-on-surface, #191c1d);
+}
+
+.result-editor .ace_scroller {
+  background-color: transparent;
+}
+
+.result-editor .ace_gutter {
+  background-color: var(--s-color-surface-container, #eceeed);
+  color: var(--s-color-on-surface-variant, #70797c);
+  border-right: 1px solid var(--s-color-outline-variant, #bfc8cb);
+}
+
+.result-editor .ace_gutter-active-line,
+.result-editor .ace_marker-layer .ace_active-line {
+  background-color: transparent;
+}
+
+.result-editor .ace_selection {
+  background-color: color-mix(in srgb, var(--s-color-primary, #006a6a) 22%, transparent);
+}
+
+.result-editor .ace_cursor {
+  display: none;
+}
+
+.result-editor .ace_scrollbar {
+  scrollbar-width: thin;
+}
+
+.result-editor .ace_scrollbar-v::-webkit-scrollbar,
+.result-editor .ace_scrollbar-h::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.result-editor .ace_scrollbar-v::-webkit-scrollbar-thumb,
+.result-editor .ace_scrollbar-h::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--s-color-on-surface-variant, #70797c) 45%, transparent);
+  border-radius: 4px;
+}
+
+s-page[dark] .result-editor {
+  border-color: var(--s-color-outline-variant, #4a5255);
+  background-color: var(--s-color-surface-container, #1f2223);
+}
+
+s-page[dark] .result-editor .ace_gutter {
+  background-color: var(--s-color-surface-container-high, #282b2c);
+  border-right-color: var(--s-color-outline-variant, #4a5255);
+}
+
+@media screen and (max-width: 833px) {
+  .uuid-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-editor {
+    flex: none;
+    height: 80vh;
+    min-height: 0;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .uuid-page {
+    width: 94%;
+  }
+
+  .uuid-title {
+    margin-top: 1.5rem;
+  }
+
+  .main-card {
+    padding: 1rem;
+    border-radius: 12px;
+  }
+}
