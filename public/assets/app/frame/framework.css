@@ -317,7 +317,7 @@ s-page[dark] {
 }
 
 /* 正文栏中带视频的背景 */
-div.slotBg-V {
+div.slotBg-V, .content div.slotBg-V {
   position: absolute;
   top: 0;
   height: 100%;
@@ -328,10 +328,11 @@ video.slotBg-V {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 /* 正文栏中带图片的背景 */
-div.slotBg-I {
+div.slotBg-I, .content div.slotBg-I {
   position: absolute;
   top: 0;
   height: 100%;
