@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101418">
+  <title>Streack Minecraft Launcher</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <img src="./icons/icon-192.png" alt="Streack" class="logo" width="72" height="72">
+      <div>
+        <h1>Streack Minecraft Launcher</h1>
+        <p class="subtitle">Web 启动器演示 · Built on Fold Craft Launcher (GPLv3)</p>
+      </div>
+    </header>
+
+    <section class="card" id="init-card">
+      <div class="card-head">
+        <h2>FCL 初始化</h2>
+        <span class="badge" id="init-badge">读取中…</span>
+      </div>
+      <div class="progress"><div class="progress-bar" id="init-progress"></div></div>
+      <p class="hint" id="init-detail">正在读取初始化状态…</p>
+      <p class="hint" id="version-line"></p>
+      <p class="hint">首次启动不会自动初始化；点击“请求初始化 FCL”即表示同意 FCL 的用户协议与隐私政策，并由 FCL 执行原版初始化流程（释放运行库资源等）。</p>
+      <div class="row">
+        <button id="btn-refresh-state" class="btn ghost">刷新状态</button>
+        <button id="btn-request-init" class="btn primary">请求初始化 FCL</button>
+        <button id="btn-libs" class="btn ghost">各库版本与状态</button>
+      </div>
+      <pre id="libs-output" class="output hidden"></pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>实例</h2>
+        <button id="btn-instances" class="btn small">获取实例列表</button>
+      </div>
+      <div id="instances" class="instances"><p class="hint">点击“获取实例列表”加载当前已安装实例。</p></div>
+      <div class="row wrap">
+        <button id="btn-open-account" class="btn ghost">账户管理页</button>
+        <button id="btn-open-global" class="btn ghost">全局设置页</button>
+        <button id="btn-open-home" class="btn ghost">原版默认首页</button>
+        <button id="btn-open-files" class="btn ghost">浏览游戏目录</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>从 URL 安装整合包</h2>
+      <label class="field">整合包直链（http/https）
+        <input id="modpack-url" type="url" placeholder="https://example.com/modpack.zip" autocomplete="off">
+      </label>
+      <label class="field">实例名称（可选，默认取 manifest）
+        <input id="modpack-name" type="text" placeholder="My Modpack" autocomplete="off">
+      </label>
+      <div class="row">
+        <button id="btn-install-modpack" class="btn primary">请求安装</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>白名单 / 错误回退演示</h2>
+      <p class="hint">以下链接用于验证 onleave.html、onerror.html 与白名单机制：</p>
+      <div class="row wrap">
+        <a class="btn ghost" href="./about.html">白名单内页面（复位离开状态）</a>
+        <a class="btn ghost" href="./__missing_page__.html">加载失败页面（触发 onerror.html）</a>
+        <a class="btn danger" href="https://example.com/" rel="noopener">外部域名（触发 onleave.html）</a>
+      </div>
+    </section>
+
+    <section class="card log-card">
+      <div class="card-head">
+        <h2>桥接日志</h2>
+        <button id="btn-clear-log" class="btn small">清空</button>
+      </div>
+      <pre id="log" class="output log"></pre>
+    </section>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>

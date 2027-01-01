@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101418">
+  <title>白名单内页面 · Streack</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <img src="./icons/icon-192.png" alt="Streack" class="logo" width="60" height="60">
+      <div>
+        <h1>白名单内页面</h1>
+        <p class="subtitle">导航到本页面说明已回到 whitelist.json 允许的域名，离开状态已复位。</p>
+      </div>
+    </header>
+    <section class="card">
+      <p class="hint">现在再次点击外部域名链接会重新触发一次 onleave.html。</p>
+      <div class="row wrap">
+        <a class="btn primary" href="./index.html">返回启动器</a>
+        <a class="btn danger" href="https://example.com/" rel="noopener">再次离开白名单</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
