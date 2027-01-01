@@ -129,7 +129,6 @@ s-page[dark] .main-card {
   border-radius: 10px;
   overflow: hidden;
   background-color: var(--s-color-surface-container-low, #f0f2f1);
-  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", "Liberation Mono", monospace;
 }
 
 .result-editor.result-editor--fallback {
@@ -142,9 +141,12 @@ s-page[dark] .main-card {
 
 /* Ace 外观：与站点卡片风格、配色保持一致 */
 .result-editor.ace_editor {
-  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", "Liberation Mono", monospace;
   background-color: transparent;
   color: var(--s-color-on-surface, #191c1d);
+}
+
+.ace_content, .ace_text-layer, .ace_text-layer > *, .result-editor.ace_editor,.result-editor {
+  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", "Liberation Mono", monospace;
 }
 
 .result-editor .ace_scroller {
