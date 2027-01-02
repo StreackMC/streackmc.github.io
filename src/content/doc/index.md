@@ -34,4 +34,4 @@ nav-preset: document
 
 * [栈流Streack状态查询](/webtool/status_next.html)
 * [通用MC服务器状态查询](/webtool/status.html)
-* [UUID生成器（Beta）](/webtool/uuid.html)
+* [UUID生成器（Beta）](/webtool/uuid/)
